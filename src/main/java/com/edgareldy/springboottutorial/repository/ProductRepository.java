@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -41,4 +42,17 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     Optional<Product> findByIdWithCategory(@Param("id") Long id);
 
     boolean existsByCategoryId(Long categoryId);
+
+    /**
+     * Atomically decrements {@code stock} by {@code quantity} for the
+     * given product id, but only when the current stock is at least
+     * {@code quantity}. Returns 1 when the update succeeded, 0 when
+     * stock was insufficient. Must be called inside a transaction; the
+     * {@code @Modifying} annotation invalidates cached entities after
+     * the update so callers always see the new stock value.
+     */
+    @Modifying
+    @Query("UPDATE Product p SET p.stock = p.stock - :quantity"
+            + " WHERE p.id = :id AND p.stock >= :quantity")
+    int decreaseStockIfAvailable(@Param("id") Long id, @Param("quantity") int quantity);
 }

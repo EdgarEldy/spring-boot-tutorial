@@ -55,7 +55,7 @@ class ProductControllerTest {
     @Test
     void _01_ShouldPassNullCategoryId_WhenNoFilterGiven() throws Exception {
         ProductResponse product =
-                new ProductResponse(1L, "Keyboard", new BigDecimal("79.99"), null, true, 1L, "Electronics");
+                new ProductResponse(1L, "Keyboard", new BigDecimal("79.99"), null, true, 0, 1L, "Electronics");
         PageResponse<ProductResponse> page = new PageResponse<>(List.of(product), 0, 20, 1, 1);
         when(productService.findAll(isNull(), isNull(), isNull(), isNull(), any())).thenReturn(page);
 
@@ -67,7 +67,7 @@ class ProductControllerTest {
     @Test
     void _02_ShouldForwardCategoryFilter_WhenCategoryIdGiven() throws Exception {
         ProductResponse product =
-                new ProductResponse(1L, "Keyboard", new BigDecimal("79.99"), null, true, 1L, "Electronics");
+                new ProductResponse(1L, "Keyboard", new BigDecimal("79.99"), null, true, 0, 1L, "Electronics");
         PageResponse<ProductResponse> page = new PageResponse<>(List.of(product), 0, 20, 1, 1);
         when(productService.findAll(eq(1L), isNull(), isNull(), isNull(), any())).thenReturn(page);
 
@@ -79,7 +79,7 @@ class ProductControllerTest {
     @Test
     void _03_ShouldForwardNameAndPriceFilters_WhenAdvancedFiltersGiven() throws Exception {
         ProductResponse product =
-                new ProductResponse(1L, "Keyboard", new BigDecimal("79.99"), null, true, 1L, "Electronics");
+                new ProductResponse(1L, "Keyboard", new BigDecimal("79.99"), null, true, 0, 1L, "Electronics");
         PageResponse<ProductResponse> page = new PageResponse<>(List.of(product), 0, 20, 1, 1);
         when(productService.findAll(isNull(), eq("key"), eq(new BigDecimal("50")), eq(new BigDecimal("100")), any()))
                 .thenReturn(page);
@@ -103,9 +103,9 @@ class ProductControllerTest {
 
     @Test
     void _05_ShouldReturn201_WhenCreateRequestValid() throws Exception {
-        ProductRequest request = new ProductRequest(1L, "Keyboard", null, new BigDecimal("79.99"));
+        ProductRequest request = new ProductRequest(1L, "Keyboard", null, new BigDecimal("79.99"), 0);
         when(productService.create(any()))
-                .thenReturn(new ProductResponse(1L, "Keyboard", new BigDecimal("79.99"), null, true, 1L, "Electronics"));
+                .thenReturn(new ProductResponse(1L, "Keyboard", new BigDecimal("79.99"), null, true, 0, 1L, "Electronics"));
 
         mockMvc.perform(post("/api/v1/products")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -116,7 +116,7 @@ class ProductControllerTest {
 
     @Test
     void _06_ShouldReturn400_WhenUnitPriceNotPositive() throws Exception {
-        ProductRequest invalid = new ProductRequest(1L, "Keyboard", null, new BigDecimal("-5"));
+        ProductRequest invalid = new ProductRequest(1L, "Keyboard", null, new BigDecimal("-5"), 0);
 
         mockMvc.perform(post("/api/v1/products")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -127,7 +127,7 @@ class ProductControllerTest {
 
     @Test
     void _07_ShouldReturn404_WhenCategoryMissingOnCreate() throws Exception {
-        ProductRequest request = new ProductRequest(99L, "Keyboard", null, new BigDecimal("79.99"));
+        ProductRequest request = new ProductRequest(99L, "Keyboard", null, new BigDecimal("79.99"), 0);
         when(productService.create(any())).thenThrow(new ResourceNotFoundException("Category not found with id 99"));
 
         mockMvc.perform(post("/api/v1/products")
@@ -138,10 +138,10 @@ class ProductControllerTest {
 
     @Test
     void _08_ShouldReturn200_WhenUpdateRequestValid() throws Exception {
-        ProductRequest request = new ProductRequest(1L, "Mechanical Keyboard", null, new BigDecimal("99.99"));
+        ProductRequest request = new ProductRequest(1L, "Mechanical Keyboard", null, new BigDecimal("99.99"), 0);
         when(productService.update(eq(1L), any()))
                 .thenReturn(new ProductResponse(
-                        1L, "Mechanical Keyboard", new BigDecimal("99.99"), null, true, 1L, "Electronics"));
+                        1L, "Mechanical Keyboard", new BigDecimal("99.99"), null, true, 0, 1L, "Electronics"));
 
         mockMvc.perform(put("/api/v1/products/1")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -152,7 +152,7 @@ class ProductControllerTest {
 
     @Test
     void _09_ShouldReturn409_WhenProductIsStale() throws Exception {
-        ProductRequest request = new ProductRequest(1L, "Mechanical Keyboard", null, new BigDecimal("99.99"));
+        ProductRequest request = new ProductRequest(1L, "Mechanical Keyboard", null, new BigDecimal("99.99"), 0);
         when(productService.update(eq(1L), any()))
                 .thenThrow(new ObjectOptimisticLockingFailureException(Object.class, 1L));
 
@@ -165,7 +165,7 @@ class ProductControllerTest {
 
     @Test
     void _10_ShouldReturn404_WhenProductMissingOnUpdate() throws Exception {
-        ProductRequest request = new ProductRequest(1L, "Mechanical Keyboard", null, new BigDecimal("99.99"));
+        ProductRequest request = new ProductRequest(1L, "Mechanical Keyboard", null, new BigDecimal("99.99"), 0);
         when(productService.update(eq(99L), any()))
                 .thenThrow(new ResourceNotFoundException("Product not found with id 99"));
 
@@ -195,7 +195,7 @@ class ProductControllerTest {
     @Test
     void _13_ShouldSerializeActiveFalse_WhenProductIsInactive() throws Exception {
         when(productService.findById(2L))
-                .thenReturn(new ProductResponse(2L, "Legacy Keyboard", new BigDecimal("49.99"), "Discontinued model", false, 1L, "Electronics"));
+                .thenReturn(new ProductResponse(2L, "Legacy Keyboard", new BigDecimal("49.99"), "Discontinued model", false, 0, 1L, "Electronics"));
 
         mockMvc.perform(get("/api/v1/products/2"))
                 .andExpect(status().isOk())
