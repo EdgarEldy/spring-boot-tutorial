@@ -132,7 +132,7 @@ public class OrderServiceImpl implements OrderService {
         }
         totalAmount = totalAmount.setScale(2, RoundingMode.HALF_UP);
 
-        String orderNumber = "ORD-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String orderNumber = "ORD-" + UUID.randomUUID().toString().toUpperCase();
 
         Order order = Order.builder()
                 .user(user)
