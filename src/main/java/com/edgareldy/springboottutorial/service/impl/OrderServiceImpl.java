@@ -61,12 +61,14 @@ public class OrderServiceImpl implements OrderService {
     private final CartItemRepository cartItemRepository;
 
     @Override
+    @Transactional(readOnly = true)
     public PageResponse<OrderResponse> findAll(Long customerId, Long productId, Pageable pageable) {
         Page<OrderProjection> page = orderRepository.findAllProjected(customerId, productId, pageable);
         return PageResponse.from(page.map(orderMapper::toResponse));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public PageResponse<CustomerOrdersResponse> findAllGroupedByCustomer(
             Long customerId, Long productId, Pageable pageable) {
         Page<Customer> customers = orderRepository.findCustomersWithOrders(customerId, productId, pageable);
@@ -85,6 +87,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public OrderResponse findById(Long id) {
         Order order = orderRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found with id " + id));
@@ -114,6 +117,11 @@ public class OrderServiceImpl implements OrderService {
                 throw new BusinessRuleException(
                         "Product '" + product.getProductName() + "' is not active and cannot be checked out");
             }
+            int updated = productRepository.decreaseStockIfAvailable(product.getId(), cartItem.getQuantity());
+            if (updated == 0) {
+                throw new BusinessRuleException(
+                        "Product '" + product.getProductName() + "' is out of stock");
+            }
             BigDecimal subtotal = product.getUnitPrice()
                     .multiply(BigDecimal.valueOf(cartItem.getQuantity()))
                     .setScale(2, RoundingMode.HALF_UP);
@@ -129,7 +137,7 @@ public class OrderServiceImpl implements OrderService {
         }
         totalAmount = totalAmount.setScale(2, RoundingMode.HALF_UP);
 
-        String orderNumber = "ORD-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String orderNumber = "ORD-" + UUID.randomUUID().toString().toUpperCase();
 
         Order order = Order.builder()
                 .user(user)
@@ -156,7 +164,7 @@ public class OrderServiceImpl implements OrderService {
         Customer customer = getCustomerOrThrow(request.customerId());
         Product product = getProductOrThrow(request.productId());
         BigDecimal subtotal = product.getUnitPrice().multiply(BigDecimal.valueOf(request.quantity()));
-        String orderNumber = "ORD-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String orderNumber = "ORD-" + UUID.randomUUID().toString().toUpperCase();
 
         OrderItem item = OrderItem.builder()
                 .product(product)
