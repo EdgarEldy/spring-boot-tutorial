@@ -96,7 +96,7 @@ class ProductServiceCacheTest {
     void _01_ShouldHitRepositoryOnce_WhenFindByIdCalledTwice() {
         Product product = sampleProduct();
         ProductResponse response =
-                new ProductResponse(1L, "Keyboard", new BigDecimal("79.99"), null, true, 1L, "Electronics");
+                new ProductResponse(1L, "Keyboard", new BigDecimal("79.99"), null, true, 0, 1L, "Electronics");
         when(productRepository.findByIdWithCategory(1L)).thenReturn(Optional.of(product));
         when(productMapper.toResponse(product)).thenReturn(response);
 
@@ -110,7 +110,7 @@ class ProductServiceCacheTest {
     void _02_ShouldEvictCache_WhenProductUpdated() {
         Product product = sampleProduct();
         ProductResponse response =
-                new ProductResponse(1L, "Keyboard", new BigDecimal("79.99"), null, true, 1L, "Electronics");
+                new ProductResponse(1L, "Keyboard", new BigDecimal("79.99"), null, true, 0, 1L, "Electronics");
         when(productRepository.findByIdWithCategory(1L)).thenReturn(Optional.of(product));
         when(productMapper.toResponse(product)).thenReturn(response);
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
@@ -118,7 +118,7 @@ class ProductServiceCacheTest {
         when(productRepository.save(any(Product.class))).thenReturn(product);
 
         productService.findById(1L);
-        productService.update(1L, new ProductRequest(1L, "Mechanical Keyboard", null, new BigDecimal("99.99")));
+        productService.update(1L, new ProductRequest(1L, "Mechanical Keyboard", null, new BigDecimal("99.99"), 0));
         productService.findById(1L);
 
         verify(productRepository, times(2)).findByIdWithCategory(1L);
@@ -128,7 +128,7 @@ class ProductServiceCacheTest {
     void _03_ShouldEvictCache_WhenProductDeleted() {
         Product product = sampleProduct();
         ProductResponse response =
-                new ProductResponse(1L, "Keyboard", new BigDecimal("79.99"), null, true, 1L, "Electronics");
+                new ProductResponse(1L, "Keyboard", new BigDecimal("79.99"), null, true, 0, 1L, "Electronics");
         when(productRepository.findByIdWithCategory(1L)).thenReturn(Optional.of(product));
         when(productMapper.toResponse(product)).thenReturn(response);
         when(productRepository.existsById(1L)).thenReturn(true);

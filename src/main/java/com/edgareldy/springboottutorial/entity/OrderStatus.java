@@ -14,5 +14,16 @@ package com.edgareldy.springboottutorial.entity;
 public enum OrderStatus {
     PENDING,
     CONFIRMED,
-    CANCELLED
+    CANCELLED;
+
+    /**
+     * Returns {@code true} when the order has reached a terminal state
+     * and can no longer be transitioned to another status.
+     */
+    public boolean isTerminal() {
+        return switch (this) {
+            case CONFIRMED, CANCELLED -> true;
+            case PENDING -> false;
+        };
+    }
 }

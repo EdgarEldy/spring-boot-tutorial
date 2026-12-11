@@ -1,6 +1,7 @@
 package com.edgareldy.springboottutorial.dto.product;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -36,6 +37,10 @@ public record ProductRequest(
         @JsonProperty("unit_price")
         @NotNull(message = "Unit price must not be null")
         @Positive(message = "Unit price must be greater than 0")
-        BigDecimal unitPrice
+        BigDecimal unitPrice,
+
+        @JsonProperty("stock")
+        @Min(value = 0, message = "Stock must not be negative")
+        int stock
 ) {
 }
