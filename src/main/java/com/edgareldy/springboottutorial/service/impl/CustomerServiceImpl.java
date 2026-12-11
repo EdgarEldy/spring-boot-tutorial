@@ -33,6 +33,7 @@ public class CustomerServiceImpl implements CustomerService {
     private final CustomerMapper customerMapper;
 
     @Override
+    @Transactional(readOnly = true)
     public PageResponse<CustomerResponse> findAll(String search, Pageable pageable) {
         Page<Customer> page = StringUtils.hasText(search)
                 ? customerRepository.search(search, pageable)
@@ -41,6 +42,7 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public CustomerResponse findById(Long id) {
         return customerMapper.toResponse(getCustomerOrThrow(id));
     }
