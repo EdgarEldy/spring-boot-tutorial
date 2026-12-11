@@ -32,6 +32,9 @@ public record ProductResponse(
 
         boolean active,
 
+        @JsonProperty("stock")
+        int stock,
+
         @JsonProperty("category_id")
         Long categoryId,
 

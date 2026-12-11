@@ -55,6 +55,7 @@ public class ProductServiceImpl implements ProductService {
     private final ProductImageMapper productImageMapper;
 
     @Override
+    @Transactional(readOnly = true)
     public PageResponse<ProductResponse> findAll(
             Long categoryId, String productName, BigDecimal minPrice, BigDecimal maxPrice, Pageable pageable) {
         Page<Product> page;
@@ -77,6 +78,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     @Cacheable(value = "products", key = "#id")
     public ProductResponse findById(Long id) {
         Product product = productRepository.findByIdWithCategory(id)
