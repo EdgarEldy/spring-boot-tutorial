@@ -16,7 +16,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -40,6 +39,10 @@ public class DataSeeder {
 
     static final String DEMO_PASSWORD = "Admin1234!";
 
+    // Set to true temporarily when existing dev accounts need their passwords
+    // reset to DEMO_PASSWORD after the @ValidPassword constraint was tightened.
+    private static final boolean resetUserPasswords = false;
+
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
     private final AppUserRepository appUserRepository;
@@ -47,8 +50,11 @@ public class DataSeeder {
     private final PasswordEncoder passwordEncoder;
 
     @Bean
-    public CommandLineRunner seedDemoData(
-            @Value("${app.seed.reset-user-passwords:false}") boolean resetUserPasswords) {
+    public CommandLineRunner seedDemoData() {
+        return seedDemoData(resetUserPasswords);
+    }
+
+    CommandLineRunner seedDemoData(boolean resetPasswords) {
         return args -> {
             if (categoryRepository.count() == 0) {
                 Category electronics = categoryRepository.save(Category.builder().categoryName("Electronics").build());
@@ -77,7 +83,7 @@ public class DataSeeder {
                 appUserRepository.save(admin);
             }
 
-            if (resetUserPasswords) {
+            if (resetPasswords) {
                 String encodedPassword = passwordEncoder.encode(DEMO_PASSWORD);
                 List<AppUser> users = appUserRepository.findAll();
                 users.forEach(user -> user.setPassword(encodedPassword));
