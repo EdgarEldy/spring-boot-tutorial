@@ -110,4 +110,30 @@ class ProductRepositoryTest {
 
         assertThat(productRepository.existsByCategoryId(empty.getId())).isFalse();
     }
+
+    @Test
+    void _06_ShouldDecrementStock_WhenStockSufficient() {
+        Product product = productRepository.saveAndFlush(
+                Product.builder().category(electronics).productName("Monitor")
+                        .unitPrice(new BigDecimal("299.99")).stock(10).build());
+
+        int updated = productRepository.decreaseStockIfAvailable(product.getId(), 3);
+
+        assertThat(updated).isEqualTo(1);
+        entityManager.refresh(product);
+        assertThat(product.getStock()).isEqualTo(7);
+    }
+
+    @Test
+    void _07_ShouldNotDecrementStock_WhenStockInsufficient() {
+        Product product = productRepository.saveAndFlush(
+                Product.builder().category(electronics).productName("SoldOut")
+                        .unitPrice(new BigDecimal("99.99")).stock(2).build());
+
+        int updated = productRepository.decreaseStockIfAvailable(product.getId(), 5);
+
+        assertThat(updated).isZero();
+        entityManager.refresh(product);
+        assertThat(product.getStock()).isEqualTo(2);
+    }
 }

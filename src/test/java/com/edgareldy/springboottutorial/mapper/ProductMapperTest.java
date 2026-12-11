@@ -32,7 +32,7 @@ class ProductMapperTest {
     @Test
     void _01_ShouldAssignRequestFieldsAndCategory_WhenBuildingNewProduct() {
         Category category = Category.builder().id(1L).categoryName("Electronics").build();
-        ProductRequest request = new ProductRequest(1L, "Keyboard", "A mechanical keyboard", new BigDecimal("79.99"));
+        ProductRequest request = new ProductRequest(1L, "Keyboard", "A mechanical keyboard", new BigDecimal("79.99"), 50);
 
         Product product = productMapper.toEntity(request, category);
 
@@ -42,6 +42,7 @@ class ProductMapperTest {
         assertThat(product.getProductName()).isEqualTo("Keyboard");
         assertThat(product.getDescription()).isEqualTo("A mechanical keyboard");
         assertThat(product.getUnitPrice()).isEqualByComparingTo(new BigDecimal("79.99"));
+        assertThat(product.getStock()).isEqualTo(50);
         // active is ignored on toEntity; the @Builder.Default gives it true
         assertThat(product.isActive()).isTrue();
     }
@@ -54,7 +55,7 @@ class ProductMapperTest {
                 .productName("Keyboard").unitPrice(new BigDecimal("79.99")).active(false).build();
 
         productMapper.updateEntityFromRequest(
-                new ProductRequest(2L, "Mechanical Keyboard", null, new BigDecimal("99.99")),
+                new ProductRequest(2L, "Mechanical Keyboard", null, new BigDecimal("99.99"), 25),
                 newCategory, existing);
 
         assertThat(existing.getId()).isEqualTo(10L);
@@ -62,6 +63,7 @@ class ProductMapperTest {
         assertThat(existing.getCategory()).isSameAs(newCategory);
         assertThat(existing.getProductName()).isEqualTo("Mechanical Keyboard");
         assertThat(existing.getUnitPrice()).isEqualByComparingTo(new BigDecimal("99.99"));
+        assertThat(existing.getStock()).isEqualTo(25);
         // active must NOT be overwritten by updateEntityFromRequest
         assertThat(existing.isActive()).isFalse();
     }
