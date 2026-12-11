@@ -65,6 +65,19 @@ public class Product {
     @Builder.Default
     private boolean active = true;
 
+    @Column(name = "stock", nullable = false)
+    @Builder.Default
+    private int stock = 0;
+
     @Version
     private Long version;
+
+    /**
+     * Decreases the in-memory stock count by the given quantity.
+     * Prefer the repository's {@code decreaseStockIfAvailable} for
+     * transactional, atomic decrement at the database level.
+     */
+    public void decreaseStock(int quantity) {
+        this.stock -= quantity;
+    }
 }
