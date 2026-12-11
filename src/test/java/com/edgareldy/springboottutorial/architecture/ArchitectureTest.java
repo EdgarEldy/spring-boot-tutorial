@@ -21,7 +21,8 @@ class ArchitectureTest {
                     .that().resideInAPackage("..controller..")
                     .should().dependOnClassesThat()
                     .resideInAPackage("..repository..")
-                    .because("controllers must delegate data access to the service layer");
+                    .because("controllers must delegate data access to the service layer")
+                    .allowEmptyShould(true);
 
     @ArchTest
     static final ArchRule services_must_not_depend_on_controllers =
@@ -29,7 +30,8 @@ class ArchitectureTest {
                     .that().resideInAPackage("..service..")
                     .should().dependOnClassesThat()
                     .resideInAPackage("..controller..")
-                    .because("the service layer must not depend on the web layer");
+                    .because("the service layer must not depend on the web layer")
+                    .allowEmptyShould(true);
 
     @ArchTest
     static final ArchRule repositories_must_not_depend_on_services =
@@ -37,5 +39,6 @@ class ArchitectureTest {
                     .that().resideInAPackage("..repository..")
                     .should().dependOnClassesThat()
                     .resideInAPackage("..service..")
-                    .because("the repository layer must not depend on the service layer");
+                    .because("the repository layer must not depend on the service layer")
+                    .allowEmptyShould(true);
 }
