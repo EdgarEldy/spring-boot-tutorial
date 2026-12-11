@@ -50,12 +50,14 @@ public class OrderServiceImpl implements OrderService {
     private final ApplicationEventPublisher eventPublisher;
 
     @Override
+    @Transactional(readOnly = true)
     public PageResponse<OrderResponse> findAll(Long customerId, Long productId, Pageable pageable) {
         Page<OrderProjection> page = orderRepository.findAllProjected(customerId, productId, pageable);
         return PageResponse.from(page.map(orderMapper::toResponse));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public PageResponse<CustomerOrdersResponse> findAllGroupedByCustomer(
             Long customerId, Long productId, Pageable pageable) {
         Page<Customer> customers = orderRepository.findCustomersWithOrders(customerId, productId, pageable);
@@ -74,6 +76,7 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public OrderResponse findById(Long id) {
         Order order = orderRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Order not found with id " + id));
