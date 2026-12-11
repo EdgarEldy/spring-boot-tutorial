@@ -1,3 +1,6 @@
+jwt:
+  secret: dev-only-jwt-secret-please-override-in-production-0123456789abcdef
+
 spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/spring_boot_db}
