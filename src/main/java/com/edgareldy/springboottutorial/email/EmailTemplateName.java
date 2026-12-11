@@ -19,7 +19,8 @@ public enum EmailTemplateName {
     ACTIVATE_ACCOUNT("activate_account"),
     RESET_PASSWORD("reset_password"),
     ORDER_CONFIRMATION("order_confirmation"),
-    ORDER_ADMIN_NOTIFICATION("order_admin_notification");
+    ORDER_ADMIN_NOTIFICATION("order_admin_notification"),
+    RESET_PASSWORD_OTP("reset_password_otp");
 
     private final String name;
 

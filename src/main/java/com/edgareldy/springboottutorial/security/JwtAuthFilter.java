@@ -69,10 +69,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 }
             }
-        } catch (JwtException | IllegalArgumentException | DataAccessException e) {
-            // Malformed, expired, or tampered token, or a transient DB failure on
-            // the blacklist check: leave the SecurityContext empty so the request
-            // is treated as anonymous instead of propagating a 500.
+        } catch (JwtException | IllegalArgumentException e) {
+            // Malformed, expired, or tampered token: leave the SecurityContext empty.
+        } catch (DataAccessException e) {
+            // DB unavailable during blacklist check: fail closed with 503.
+            response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+            return;
         }
 
         filterChain.doFilter(request, response);
