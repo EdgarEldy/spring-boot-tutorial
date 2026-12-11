@@ -43,6 +43,7 @@ public class CategoryServiceImpl implements CategoryService {
     private final CategoryMapper categoryMapper;
 
     @Override
+    @Transactional(readOnly = true)
     public PageResponse<CategoryResponse> findAll(Pageable pageable) {
         Page<CategoryResponse> page = categoryRepository.findAll(pageable)
                 .map(categoryMapper::toResponse);
@@ -50,6 +51,7 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     @Cacheable(value = "categories", key = "#id")
     public CategoryResponse findById(Long id) {
         Category category = categoryRepository.findByIdWithProducts(id)
