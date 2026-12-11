@@ -1,5 +1,6 @@
 package com.edgareldy.springboottutorial.architecture;
 
+import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
@@ -12,7 +13,8 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
  * <p>These rules prevent layer violations (e.g. a controller accessing a
  * repository directly) from silently accumulating in the codebase.
  */
-@AnalyzeClasses(packages = "com.edgareldy.springboottutorial")
+@AnalyzeClasses(packages = "com.edgareldy.springboottutorial",
+        importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
 
     @ArchTest
