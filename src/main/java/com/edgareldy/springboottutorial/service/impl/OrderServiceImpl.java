@@ -86,7 +86,7 @@ public class OrderServiceImpl implements OrderService {
         Customer customer = getCustomerOrThrow(request.customerId());
         Product product = getProductOrThrow(request.productId());
         BigDecimal subtotal = product.getUnitPrice().multiply(BigDecimal.valueOf(request.quantity()));
-        String orderNumber = "ORD-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        String orderNumber = "ORD-" + UUID.randomUUID().toString().toUpperCase();
 
         OrderItem item = OrderItem.builder()
                 .product(product)
