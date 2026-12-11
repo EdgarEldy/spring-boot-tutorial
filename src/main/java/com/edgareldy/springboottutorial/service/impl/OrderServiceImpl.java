@@ -117,6 +117,11 @@ public class OrderServiceImpl implements OrderService {
                 throw new BusinessRuleException(
                         "Product '" + product.getProductName() + "' is not active and cannot be checked out");
             }
+            int updated = productRepository.decreaseStockIfAvailable(product.getId(), cartItem.getQuantity());
+            if (updated == 0) {
+                throw new BusinessRuleException(
+                        "Product '" + product.getProductName() + "' is out of stock");
+            }
             BigDecimal subtotal = product.getUnitPrice()
                     .multiply(BigDecimal.valueOf(cartItem.getQuantity()))
                     .setScale(2, RoundingMode.HALF_UP);
