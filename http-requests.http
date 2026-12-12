@@ -298,7 +298,7 @@ DELETE {{baseUrl}}/cart/items/1
 Authorization: {{authHeader}}
 
 ### Clear authenticated user's cart (USER)
-DELETE {{baseUrl}}/cart
+DELETE {{baseUrl}}/cart/items
 Authorization: {{authHeader}}
 
 ### Checkout authenticated user's cart (USER)

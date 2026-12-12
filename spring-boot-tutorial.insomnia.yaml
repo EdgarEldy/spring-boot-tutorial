@@ -1130,26 +1130,15 @@ collection:
             store: true
           rebuildPath: true
       - url: "{{ baseUrl }}/api/v1/orders"
-        name: Create order
+        name: Checkout cart
         meta:
           id: req_77eaf5a0b286425e93df0e2018a71dd8
           created: 1788200000000
-          modified: 1788200000000
+          modified: 1794207100000
           isPrivate: false
-          description: ""
+          description: "Checkout the authenticated user cart. No body required. Requires ROLE_USER."
           sortKey: -1788200200000
         method: POST
-        body:
-          mimeType: application/json
-          text: |-
-            {
-              "customer_id": 1,
-              "product_id": 1,
-              "quantity": 2
-            }
-        headers:
-          - name: Content-Type
-            value: application/json
         authentication:
           type: bearer
           token: "{{ token }}"
@@ -1584,7 +1573,7 @@ collection:
             send: true
             store: true
           rebuildPath: true
-      - url: "{{ baseUrl }}/api/v1/cart"
+      - url: "{{ baseUrl }}/api/v1/cart/items"
         name: Clear cart
         meta:
           id: req_c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f7
