@@ -89,7 +89,7 @@ class OrderServiceImplTest {
         OrderCustomerResponse customerResponse = new OrderCustomerResponse(
                 1L, "Ada", "Lovelace", "+1 202-555-0100", "ada@example.com", "1 Analytical Engine Way");
         ProductResponse productResponse = new ProductResponse(
-                1L, "Keyboard", new BigDecimal("50.00"), null, true, 1L, "Electronics", List.of());
+                1L, "Keyboard", new BigDecimal("50.00"), null, true, 0, 1L, "Electronics", List.of());
         orderResponse = new OrderResponse(1L, customerResponse, productResponse, 2,
                 "ORD-HIST-000001", "PENDING", new BigDecimal("100.00"), List.of());
     }
@@ -407,6 +407,8 @@ class OrderServiceImplTest {
         when(cartRepository.findByUserId(10L)).thenReturn(Optional.of(cart));
         when(productRepository.findByIdWithCategory(1L)).thenReturn(Optional.of(p1));
         when(productRepository.findByIdWithCategory(2L)).thenReturn(Optional.of(p2));
+        when(productRepository.decreaseStockIfAvailable(1L, 2)).thenReturn(1);
+        when(productRepository.decreaseStockIfAvailable(2L, 1)).thenReturn(1);
         when(orderRepository.save(any(Order.class))).thenReturn(savedOrder);
         when(orderMapper.toResponse(savedOrder)).thenReturn(expectedResponse);
 
@@ -501,6 +503,7 @@ class OrderServiceImplTest {
         when(appUserRepository.findByUsername("alice")).thenReturn(Optional.of(user));
         when(cartRepository.findByUserId(10L)).thenReturn(Optional.of(cart));
         when(productRepository.findByIdWithCategory(1L)).thenReturn(Optional.of(dbProduct));
+        when(productRepository.decreaseStockIfAvailable(1L, 2)).thenReturn(1);
         when(orderRepository.save(any(Order.class))).thenReturn(savedOrder);
         when(orderMapper.toResponse(savedOrder)).thenReturn(null);
 
@@ -511,5 +514,24 @@ class OrderServiceImplTest {
         // subtotal must be 2 * 79.99, not 2 * 1.00
         assertThat(captor.getValue().getTotalAmount())
                 .isEqualByComparingTo(new BigDecimal("159.98"));
+    }
+
+    @Test
+    void _checkout_07_ShouldThrow422_WhenProductOutOfStock() {
+        AppUser user = checkoutUser();
+        Product p = checkoutProduct(1L, "Keyboard", "79.99");
+        CartItem item = CartItem.builder().id(1L).product(p).quantity(3).build();
+        Cart cart = Cart.builder().id(5L).user(user).items(new ArrayList<>(List.of(item))).build();
+
+        when(appUserRepository.findByUsername("alice")).thenReturn(Optional.of(user));
+        when(cartRepository.findByUserId(10L)).thenReturn(Optional.of(cart));
+        when(productRepository.findByIdWithCategory(1L)).thenReturn(Optional.of(p));
+        when(productRepository.decreaseStockIfAvailable(1L, 3)).thenReturn(0);
+
+        assertThatThrownBy(() -> orderService.checkout("alice"))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessageContaining("out of stock");
+
+        verify(orderRepository, never()).save(any());
     }
 }
