@@ -15,7 +15,9 @@ Feature: Products
     Given a registered and enabled admin user "bdd_admin@test.com" with password "Password1@"
     And the user is logged in with email "bdd_admin@test.com" and password "Password1@"
     And a category "BDD Cat2" exists
-    When the admin creates a product "BDD NewProd" with price "149.99" in that category
+    When the admin creates a product in that category:
+      | name        | price  | stock |
+      | BDD NewProd | 149.99 | 10    |
     Then the response status is 201
     And the response body contains product name "BDD NewProd"
 
@@ -25,12 +27,16 @@ Feature: Products
 
   Scenario: Unauthenticated user cannot create a product
     Given a category "BDD Cat401" exists
-    When the admin creates a product "BDD Unauth" with price "50.00" in that category
+    When the admin creates a product in that category:
+      | name       | price | stock |
+      | BDD Unauth | 50.00 | 5     |
     Then the response status is 401
 
   Scenario: Non-admin user cannot create a product
     Given a registered and enabled user "bdd_prod_user@test.com" with password "Password1@"
     And the user is logged in with email "bdd_prod_user@test.com" and password "Password1@"
     And a category "BDD Cat403" exists
-    When the admin creates a product "BDD Forbidden" with price "50.00" in that category
+    When the admin creates a product in that category:
+      | name          | price | stock |
+      | BDD Forbidden | 50.00 | 5     |
     Then the response status is 403
