@@ -115,7 +115,6 @@ commits.
 
 - Tous les endpoints sont préfixés par `/api/v1`.
 - Les chemins d'endpoints utilisent des noms au pluriel en kebab-case (`/product-categories`).
-- Chaque endpoint possède une annotation `@Operation(summary = "...")`.
 - Chaque réponse de contrôleur est encapsulée dans `ApiResponse<T>`.
 - Les listes paginées utilisent `ApiResponse<PageResponse<T>>` comme type de réponse.
 - Les messages d'erreur de validation sont rédigés sous forme de prose lisible, jamais comme

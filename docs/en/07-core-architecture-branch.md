@@ -18,6 +18,7 @@ scaffolding, and a Docker + CI setup.
 - How to expose a custom Actuator endpoint with `@Endpoint`
 - How to configure CORS, OpenAPI documentation, and JPA auditing as shared infrastructure
 - How to containerise the application with Docker Compose and automate CI with GitHub Actions
+- How to configure JaCoCo to instrument tests and generate an HTML coverage report on `mvn verify`
 
 ---
 
@@ -100,6 +101,44 @@ Enables `@EnableJpaAuditing`, which activates Spring Data's `@CreatedDate` and
 `@LastModifiedDate` annotations on entity fields. Configured here so it is available to all
 subsequent branches without duplicating the annotation.
 
+### JaCoCo code coverage
+
+`jacoco-maven-plugin` 0.8.12 is configured with two executions:
+
+- **`prepare-agent`** (default phase: `initialize`) — attaches the JaCoCo Java agent to the
+  Surefire and Failsafe JVMs. It injects `-javaagent:...` into the `argLine` property, which
+  both plugins inherit. No configuration needed; the agent collects coverage data automatically.
+
+- **`report`** (phase: `verify`) — reads the collected data and writes an HTML, XML, and CSV
+  report. The HTML report is at `target/site/jacoco/index.html`.
+
+```xml
+<plugin>
+    <groupId>org.jacoco</groupId>
+    <artifactId>jacoco-maven-plugin</artifactId>
+    <version>${jacoco.version}</version>
+    <executions>
+        <execution>
+            <goals><goal>prepare-agent</goal></goals>
+        </execution>
+        <execution>
+            <id>report</id>
+            <phase>verify</phase>
+            <goals><goal>report</goal></goals>
+        </execution>
+    </executions>
+</plugin>
+```
+
+Both `jacoco.version` and `archunit.version` are pinned in `<properties>` so they can be
+updated independently of the Spring Boot BOM.
+
+> **Coverage includes BDD tests:** Failsafe (which runs `CucumberIT`) also inherits the
+> `prepare-agent` `argLine`, so BDD scenarios contribute to the coverage report alongside
+> unit and integration tests.
+
+---
+
 ### Docker and CI
 
 `docker-compose.yml` starts PostgreSQL 16 and MailHog alongside the application. All
@@ -132,3 +171,4 @@ request targeting those branches: `mvn clean test` with Testcontainers.
 | `docker-compose.yml` | Local development stack |
 | `.env.example` | Environment variable template |
 | `.github/workflows/ci.yml` | GitHub Actions pipeline |
+| `pom.xml` (`jacoco-maven-plugin`) | Coverage instrumentation and HTML report |
