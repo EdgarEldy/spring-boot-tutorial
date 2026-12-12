@@ -58,13 +58,13 @@ class ProductServiceImplTest {
     private ProductMapper productMapper;
 
     @Mock
-    private OrderRepository orderRepository;
-
-    @Mock
     private ProductImageRepository productImageRepository;
 
     @Mock
     private ProductImageMapper productImageMapper;
+
+    @Mock
+    private OrderRepository orderRepository;
 
     @InjectMocks
     private ProductServiceImpl productService;

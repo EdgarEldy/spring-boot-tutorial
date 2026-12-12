@@ -63,6 +63,9 @@ class ProductControllerTest {
     @MockitoBean
     private ProductService productService;
 
+    @MockitoBean
+    private ProductImageService productImageService;
+
     // Unused directly: JwtAuthFilter (a Filter, auto-included by @WebMvcTest
     // regardless of addFilters) needs these to construct, even though the
     // filter chain never actually runs in this test.
@@ -74,9 +77,6 @@ class ProductControllerTest {
 
     @MockitoBean
     private BlacklistedTokenService blacklistedTokenService;
-
-    @MockitoBean
-    private ProductImageService productImageService;
 
     @Test
     void _01_ShouldPassNullCategoryId_WhenNoFilterGiven() throws Exception {

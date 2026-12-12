@@ -53,9 +53,9 @@ public class ProductServiceImpl implements ProductService {
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
     private final ProductMapper productMapper;
-    private final OrderRepository orderRepository;
     private final ProductImageRepository productImageRepository;
     private final ProductImageMapper productImageMapper;
+    private final OrderRepository orderRepository;
 
     @Override
     @Transactional(readOnly = true)
