@@ -54,12 +54,24 @@ public class CartSteps {
     }
 
     @When("the user places an order")
-    public void placeOrder() {
+    public void placeOrder() throws Exception {
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(ctx.getAccessToken());
         ResponseEntity<String> response = restTemplate.postForEntity(
                 "/api/v1/orders", new HttpEntity<>(null, headers), String.class);
         ctx.setLastResponse(response);
+        if (response.getStatusCode().is2xxSuccessful()) {
+            JsonNode root = objectMapper.readTree(response.getBody());
+            ctx.setLastOrderId(root.path("data").path("id").asLong());
+        }
+    }
+
+    @When("the user views the cart")
+    public void viewCart() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(ctx.getAccessToken());
+        ctx.setLastResponse(restTemplate.exchange(
+                "/api/v1/cart", HttpMethod.GET, new HttpEntity<>(headers), String.class));
     }
 
     @Then("the order contains product {string}")
