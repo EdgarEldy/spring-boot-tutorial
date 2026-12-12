@@ -16,3 +16,16 @@ Feature: Authentication
     And the user is logged in with email "bdd_logout@test.com" and password "Password1@"
     When the user logs out
     Then the response status is 200
+
+  Scenario: Successful registration
+    When a user registers with email "bdd_new_reg@test.com" and password "Password1@"
+    Then the response status is 201
+
+  Scenario: Registration with duplicate email fails
+    Given a registered and enabled user "bdd_dup@test.com" with password "Password1@"
+    When a user registers with email "bdd_dup@test.com" and password "Password1@"
+    Then the response status is 400
+
+  Scenario: Access protected endpoint without token returns 401
+    When an unauthenticated user accesses their profile
+    Then the response status is 401
