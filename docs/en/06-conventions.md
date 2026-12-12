@@ -110,7 +110,6 @@ Do not add `Co-Authored-By: Claude` or any AI attribution line to commits.
 
 - All endpoints are prefixed with `/api/v1`.
 - Endpoint paths use plural nouns in kebab-case (`/product-categories`, `/order-items`).
-- Every endpoint has an `@Operation(summary = "...")` annotation.
 - Every controller response is wrapped in `ApiResponse<T>`.
 - Paginated lists use `ApiResponse<PageResponse<T>>` as the response type.
 - Validation error messages are written as readable prose, never as the raw field name.
