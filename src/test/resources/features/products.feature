@@ -18,3 +18,19 @@ Feature: Products
     When the admin creates a product "BDD NewProd" with price "149.99" in that category
     Then the response status is 201
     And the response body contains product name "BDD NewProd"
+
+  Scenario: Get a non-existent product returns 404
+    When the client requests a product with id 999999
+    Then the response status is 404
+
+  Scenario: Unauthenticated user cannot create a product
+    Given a category "BDD Cat401" exists
+    When the admin creates a product "BDD Unauth" with price "50.00" in that category
+    Then the response status is 401
+
+  Scenario: Non-admin user cannot create a product
+    Given a registered and enabled user "bdd_prod_user@test.com" with password "Password1@"
+    And the user is logged in with email "bdd_prod_user@test.com" and password "Password1@"
+    And a category "BDD Cat403" exists
+    When the admin creates a product "BDD Forbidden" with price "50.00" in that category
+    Then the response status is 403
