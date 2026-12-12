@@ -83,6 +83,7 @@ public interface OrderMapper {
                 p.productUnitPrice(),
                 null,
                 p.productActive(),
+                0,
                 p.productCategoryId(),
                 p.productCategoryName(),
                 List.of());

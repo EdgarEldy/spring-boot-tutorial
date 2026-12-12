@@ -81,6 +81,7 @@ class EcommerceIntegrationTest {
                 .unitPrice(new BigDecimal("79.99"))
                 .category(category)
                 .active(true)
+                .stock(100)
                 .build());
         productId = product.getId();
 

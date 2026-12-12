@@ -75,18 +75,18 @@ class ProductServiceCacheTest {
     @MockitoBean
     private ProductMapper productMapper;
 
+    @MockitoBean
+    private ProductImageRepository productImageRepository;
+
+    @MockitoBean
+    private ProductImageMapper productImageMapper;
+
     // Not exercised by any test in this class directly: ProductServiceImpl
     // gained this dependency once feature/orders merged (delete() checks
     // for existing orders before deleting), and this narrow @SpringBootTest
     // slice needs it satisfied to construct the bean at all.
     @MockitoBean
     private OrderRepository orderRepository;
-
-    @MockitoBean
-    private ProductImageRepository productImageRepository;
-
-    @MockitoBean
-    private ProductImageMapper productImageMapper;
 
     @BeforeEach
     void clearCache() {
