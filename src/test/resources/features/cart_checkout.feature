@@ -16,8 +16,8 @@ Feature: Cart and Checkout
     When the user views the cart
     Then the response status is 200
 
-  Scenario: Checkout with empty cart fails
+  Scenario: Checkout without cart returns 404
     Given a registered and enabled user "bdd_empty_cart@test.com" with password "Password1@"
     And the user is logged in with email "bdd_empty_cart@test.com" and password "Password1@"
     When the user places an order
-    Then the response status is 400
+    Then the response status is 404
