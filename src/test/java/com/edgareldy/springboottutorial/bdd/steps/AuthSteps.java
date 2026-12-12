@@ -50,4 +50,21 @@ public class AuthSteps {
         JsonNode root = objectMapper.readTree(ctx.getLastResponse().getBody());
         assertThat(root.path("data").path("access_token").asText()).isNotBlank();
     }
+
+    @When("a user registers with email {string} and password {string}")
+    public void registerUser(String email, String password) {
+        String username = email.split("@")[0];
+        String body = """
+                {"first_name":"Test","last_name":"User","username":"%s","email":"%s","password":"%s","confirm_password":"%s"}
+                """.formatted(username, email, password, password).trim();
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        ctx.setLastResponse(restTemplate.postForEntity(
+                "/api/v1/auth/register", new HttpEntity<>(body, headers), String.class));
+    }
+
+    @When("an unauthenticated user accesses their profile")
+    public void unauthAccessesProfile() {
+        ctx.setLastResponse(restTemplate.getForEntity("/api/v1/auth/me", String.class));
+    }
 }
