@@ -14,10 +14,12 @@ import com.edgareldy.springboottutorial.dto.product.ProductRequest;
 import com.edgareldy.springboottutorial.dto.product.ProductResponse;
 import com.edgareldy.springboottutorial.entity.Category;
 import com.edgareldy.springboottutorial.entity.Product;
+import com.edgareldy.springboottutorial.exception.BusinessRuleException;
 import com.edgareldy.springboottutorial.exception.ResourceNotFoundException;
 import com.edgareldy.springboottutorial.mapper.ProductImageMapper;
 import com.edgareldy.springboottutorial.mapper.ProductMapper;
 import com.edgareldy.springboottutorial.repository.CategoryRepository;
+import com.edgareldy.springboottutorial.repository.OrderRepository;
 import com.edgareldy.springboottutorial.repository.ProductImageRepository;
 import com.edgareldy.springboottutorial.repository.ProductRepository;
 import java.math.BigDecimal;
@@ -60,6 +62,9 @@ class ProductServiceImplTest {
 
     @Mock
     private ProductImageMapper productImageMapper;
+
+    @Mock
+    private OrderRepository orderRepository;
 
     @InjectMocks
     private ProductServiceImpl productService;
@@ -194,6 +199,7 @@ class ProductServiceImplTest {
     @Test
     void _11_ShouldRemoveProduct_WhenProductExists() {
         when(productRepository.existsById(1L)).thenReturn(true);
+        when(orderRepository.existsByProductId(1L)).thenReturn(false);
 
         productService.delete(1L);
 
@@ -206,6 +212,17 @@ class ProductServiceImplTest {
 
         assertThatThrownBy(() -> productService.delete(99L))
                 .isInstanceOf(ResourceNotFoundException.class);
+
+        verify(productRepository, never()).deleteById(any());
+    }
+
+    @Test
+    void _13_ShouldThrowBusinessRule_WhenProductHasExistingOrders() {
+        when(productRepository.existsById(1L)).thenReturn(true);
+        when(orderRepository.existsByProductId(1L)).thenReturn(true);
+
+        assertThatThrownBy(() -> productService.delete(1L))
+                .isInstanceOf(BusinessRuleException.class);
 
         verify(productRepository, never()).deleteById(any());
     }

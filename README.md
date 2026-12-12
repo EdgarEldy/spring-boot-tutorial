@@ -522,7 +522,7 @@ Technical foundation shared by the whole project, to be merged first into `devel
 - **`dependencyManagement` explicitly imports `spring-boot-dependencies`** as `${project.parent.version}`, in addition to inheriting it via `<parent>`. This is redundant (the parent POM already provides the same bill of materials) but was requested explicitly to make version management visible directly in `dependencyManagement`.
 - **`hibernate.ddl-auto` is `validate` in every profile**, never `update` or `create`. Flyway's `V1__init_schema.sql` is the single source of truth for the schema; Hibernate only checks that entity mappings agree with it. This avoids the classic drift where a forgotten entity annotation silently alters the schema in one environment but not another.
 - **Structured logging combines two mechanisms on purpose.** `logback-spring.xml` includes Spring Boot's own default appenders (`defaults.xml`, `console-appender.xml`) instead of redefining them, and adds a prod-only `file-appender.xml` include via `<springProfile name="prod">`. The actual JSON formatting comes from Spring Boot 3.4+'s native `logging.structured.format.console`/`.file` properties (set to `ecs` in `application-prod.yml`), so no extra dependency (e.g. `logstash-logback-encoder`) or hand-written JSON encoder was needed.
-- **`CorsConfig` is annotated `@Profile("dev")`.** Only local frontend dev servers (`localhost:3000`, `localhost:5173`) get a CORS exemption; prod is expected to declare its own, narrower policy once a real frontend origin exists.
+- **`CorsConfig` is annotated `@Profile("dev")`.** Only the local Angular dev server (`localhost:4200`) gets a CORS exemption; prod is expected to declare its own, narrower policy once a real frontend origin exists.
 - **Testcontainers only, no H2.** `application-test.yml` declares no datasource at all: `TestcontainersConfiguration`'s `@ServiceConnection` `PostgreSQLContainer` bean wires the datasource automatically. Using real PostgreSQL in tests (instead of an in-memory H2 database) avoids behavioral differences between the two engines (types, constraints, SQL dialect) that would otherwise only surface in production.
 - **`GlobalExceptionHandler` returns `ApiResponse<ProblemDetail>`, not a project-specific error DTO.** `ProblemDetail` is Spring 6's built-in RFC 7807 type; using it directly as `ApiResponse<T>`'s type parameter demonstrates the standard without abandoning the project's own envelope, since `ApiResponse<T>` still wraps every response (success and error alike). Only the shape of `data` on errors changed; every success response (`ApiResponse<CategoryResponse>`, `ApiResponse<PageResponse<ProductResponse>>`, etc.) is untouched.
 
@@ -644,37 +644,62 @@ paginated list, populated on the detail endpoint).
 
 ### Tasks
 
-- [ ] `Customer` entity
-- [ ] `CustomerRepository` with search (`findByEmail`, derived query on first/last name)
-- [ ] DTOs `CustomerRequest`/`CustomerResponse` with validation (valid email, phone format)
-- [ ] `CustomerMapper`
-- [ ] `CustomerService` interface and `CustomerServiceImpl` implementation (in `service/impl`): email uniqueness check on create and update
-- [ ] `CustomerController`
-- [ ] Unit and integration tests
+- [x] `Customer` entity
+- [x] `CustomerRepository` with search (`findByEmail`, derived query on first/last name)
+- [x] DTOs `CustomerRequest`/`CustomerResponse` with validation (valid email, phone format)
+- [x] `CustomerMapper`
+- [x] `CustomerService` interface and `CustomerServiceImpl` implementation (in `service/impl`): email uniqueness check on create and update
+- [x] `CustomerController`
+- [x] Unit and integration tests
+- [x] `CustomerController` returns `ResponseEntity<ApiResponse<T>>`; `CustomerRequest`/`CustomerResponse` fields exposed in JSON as snake_case via `@JsonProperty`
+
+### Configuration notes
+
+- **`CustomerResponse` does not carry the customer's ordered products on this branch.** `Order` (and therefore any customer-to-product link) does not exist yet here; it is introduced by `feature/orders`, which is where that association becomes queryable and where this is implemented instead.
 
 ## feature/orders
+
+### Model
+
+- `Order` entity: `@ManyToOne` to `Customer` and `Product` (both nullable for historical compatibility), `@OneToMany(cascade = ALL, orphanRemoval = true)` to `OrderItem`, `@Enumerated(EnumType.STRING) OrderStatus status` (default `PENDING`), `BigDecimal totalAmount`, `String orderNumber` (unique, generated as `ORD-` + 8-char UUID prefix on create).
+- `OrderItem` entity: product snapshot at order time (`productName`, `unitPrice` as `NUMERIC(12,2)`), `quantity`, `subtotal`; child of `Order` with `@ManyToOne(optional = false)` back-reference. Product snapshot decouples order history from future price changes.
+- `OrderStatus` enum: `PENDING`, `CONFIRMED`, `CANCELLED`.
+- Migration `V14__evolve_orders_domain.sql`: adds `order_number`, `status`, `total_amount` to `orders`; makes `customer_id`/`product_id` nullable; creates `order_items` table; backfills one `OrderItem` per historical order using the product snapshot; backfills `total_amount` from the legacy `total` column; generates `ORD-HIST-000001`-style order numbers for historical rows.
+- Migration `V15__make_orders_total_legacy_nullable.sql`: drops the `NOT NULL` constraint on the legacy `total DOUBLE PRECISION` column, which V14 stopped mapping in the `Order` entity. The column is kept for schema-level backward compatibility but is no longer written by Hibernate.
+- All monetary amounts are `BigDecimal` mapped to `NUMERIC(12,2)`. `totalAmount = unitPrice * quantity` computed in `OrderServiceImpl` using `BigDecimal.multiply`, never via floating-point arithmetic.
+
+### Response shapes
+
+- `OrderResponse` (one order) embeds `OrderCustomerResponse` and the full `ProductResponse`, plus `status` (String), `order_number`, `total_amount` (BigDecimal), and `items` (`List<OrderItemResponse>`). Two read paths: `findByIdWithDetails` (entity with `JOIN FETCH` on items, used for detail/create/update) and `findAllProjected` (17-field JPQL constructor-expression projection, used for the paginated list - no N+1).
+- `CustomerResponse` carries `products` (one `OrderedProductResponse` per order) and `total` (BigDecimal sum). Loaded with a single `findAllProjectedByCustomerIds` (`IN` on the page's customer ids) for both the list and the detail.
+- `GET /api/v1/orders` groups by customer (`CustomerOrdersResponse`), paginated via `findCustomersWithOrders`.
+- `OrderController` returns `ResponseEntity<ApiResponse<T>>`; snake_case JSON fields via `@JsonProperty`.
 
 ### Endpoints
 
 | Method | URL | Description |
 |---|---|---|
-| GET | `/api/v1/orders` | Paginated list, filterable by `customerId`/`productId` |
-| GET | `/api/v1/orders/{id}` | Order detail |
-| POST | `/api/v1/orders` | Create an order (`total` computed automatically) |
-| PUT | `/api/v1/orders/{id}` | Update an order |
+| GET | `/api/v1/orders` | Orders grouped by customer (quantity and total per order, overall total). Paginated by customer, filterable by `customerId`/`productId` |
+| GET | `/api/v1/orders/{id}` | Order detail with items |
+| POST | `/api/v1/orders` | Create an order (`totalAmount` and `orderNumber` computed automatically) |
+| PUT | `/api/v1/orders/{id}` | Update an order (replaces items, recomputes total) |
 | DELETE | `/api/v1/orders/{id}` | Delete an order |
 | GET | `/api/v1/customers/{id}/orders` | Orders for a given customer |
 
 ### Tasks
 
-- [ ] `Order` entity with `@ManyToOne` to `Customer` and `Product`
-- [ ] `OrderRepository` with join queries (`@Query` with `JOIN`), DTO projection for lists
-- [ ] DTOs `OrderRequest` (customerId, productId, quantity) / `OrderResponse` (with summarized customer/product sub-objects)
-- [ ] `OrderMapper`
-- [ ] `OrderService` interface and `OrderServiceImpl` implementation (in `service/impl`): computes `total = quantity * product.unitPrice`, checks that the customer and product exist
-- [ ] `OrderCreatedEvent` application event published after creation, consumed by `OrderCreatedEventListener` (e.g. business logging, future email notification)
-- [ ] `OrderController`
-- [ ] Unit tests (total computation, business rules) and integration tests
+- [x] `OrderStatus` enum (`PENDING`, `CONFIRMED`, `CANCELLED`)
+- [x] `OrderItem` entity with product snapshot (name + unit price at order time)
+- [x] `Order` entity evolved: `totalAmount` (BigDecimal), `orderNumber`, `status`, `items` (cascade + orphanRemoval)
+- [x] Migrations `V14` (multi-product schema + backfill) and `V15` (legacy `total` column nullable)
+- [x] `OrderItemResponse` DTO, `OrderItemMapper`
+- [x] `OrderResponse` updated with `status`, `total_amount`, `order_number`, `items`
+- [x] `OrderCreatedEvent` enriched with `totalAmount` and `orderNumber`
+- [x] `OrderRepository`: updated projections (17 fields), `findByIdWithDetails` with `JOIN FETCH` on items, `existsByCustomerId`, `existsByProductId`, `findByCustomerId`
+- [x] `OrderServiceImpl`: `create`/`update` compute BigDecimal subtotal, generate `orderNumber`, build `OrderItem` before save
+- [x] `OrderMapper`: `toResponse(Order)` with status enum-to-String expression; manual `toResponse(OrderProjection)` overload; `toOrderedProducts` helper; `OrderItemMapper` via `uses`
+- [x] `CustomerResponse` returns the customer's orders and their total on both the list and the detail
+- [x] Unit tests, repository tests (including `existsByCustomerId`, `existsByProductId`, `findByCustomerId`), controller tests, mapper tests
 
 ## feature/auth
 
@@ -701,15 +726,16 @@ paginated list, populated on the detail endpoint).
 
 ### Tasks
 
-- [ ] `AppUser`, `Role`, `AppUserRepository`
-- [ ] `JwtService` (generation, validation, claims extraction)
-- [ ] `JwtAuthFilter` (`OncePerRequestFilter`)
-- [ ] `UserDetailsServiceImpl`
-- [ ] `SecurityConfig` (`SecurityFilterChain`, BCrypt `PasswordEncoder`, per-endpoint authorization rules, CSRF disabled for a stateless API, `STATELESS` session)
-- [ ] `AuthService` interface and `AuthServiceImpl` implementation (in `service/impl`), `AuthController` (register, login, me)
-- [ ] Custom 401/403 error handling (`AuthenticationEntryPoint`, `AccessDeniedHandler`)
-- [ ] Swagger updated to support the "Authorize" button (Bearer token)
-- [ ] Integration tests with `spring-security-test` (`@WithMockUser`, allowed/denied access tests)
+- [x] `AppUser`, `Role`, `AppUserRepository`
+- [x] `JwtService` (generation, validation, claims extraction)
+- [x] `JwtAuthFilter` (`OncePerRequestFilter`)
+- [x] `UserDetailsServiceImpl`
+- [x] `SecurityConfig` (`SecurityFilterChain`, BCrypt `PasswordEncoder`, per-endpoint authorization rules, CSRF disabled for a stateless API, `STATELESS` session)
+- [x] `AuthService` interface and `AuthServiceImpl` implementation (in `service/impl`), `AuthController` (register, login, me)
+- [x] Custom 401/403 error handling (`AuthenticationEntryPoint`, `AccessDeniedHandler`)
+- [x] Swagger updated to support the "Authorize" button (Bearer token)
+- [x] Integration tests with `spring-security-test` (`@WithMockUser`, allowed/denied access tests)
+- [x] `AuthController` returns `ResponseEntity<ApiResponse<T>>`; `AuthResponse.tokenType` exposed in JSON as `token_type` via `@JsonProperty` (the other auth DTO fields, `username`/`email`/`password`/`token`, are single words already identical in both conventions)
 
 ## feature/roles-permissions
 
@@ -734,8 +760,7 @@ All endpoints are ADMIN-only (`@PreAuthorize("hasRole('ADMIN')")` at class level
 | POST | `/api/v1/roles` | Create a role |
 | PUT | `/api/v1/roles/{id}` | Update a role name |
 | DELETE | `/api/v1/roles/{id}` | Delete a role |
-| POST | `/api/v1/roles/{id}/permissions/{permissionId}` | Assign a permission to a role |
-| DELETE | `/api/v1/roles/{id}/permissions/{permissionId}` | Remove a permission from a role |
+| PATCH | `/api/v1/roles/{id}/permissions` | Add and/or remove one or several permissions on a role, body `{"add": [1, 2], "remove": [3]}` |
 
 ### Tasks
 
@@ -756,19 +781,29 @@ Token lifecycle management for account activation and password reset, plus async
 
 ### Model
 
-- `ActivationToken` entity (`id`, `token`, `user`, `expiresAt`, `used`) - migration `V6`
-- `BlacklistedToken` entity (`id`, `token`, `invalidatedAt`) for JWT revocation
-- `PasswordResetToken` entity (`id`, `token`, `user`, `expiresAt`, `used`)
+- `ActivationToken` entity (`id`, `user`, `token`, `createdAt`, `expiresAt`, `validatedAt`) - migration `V6`; 24-hour TTL; `validatedAt` marks a used token (not deleted, auditable); `findByToken` carries `PESSIMISTIC_WRITE` lock to prevent double-use races
+- `BlacklistedToken` entity (`id`, `user`, `token`, `jti`, `blacklistedAt`, `createdAt`, `expiresAt`, `validatedAt`) for JWT revocation; revocation check via `existsByJti` (no lock needed, read-only)
+- `PasswordResetToken` entity (`id`, `user`, `token`, `type`, `expiryDate`) - 1-hour TTL; consumed by deletion (single-use: token is deleted before expiry is checked, so it is never reusable even if validation fails)
 
 ### Tasks
 
-- [ ] `ActivationToken`, `BlacklistedToken`, `PasswordResetToken` entities and repositories
-- [ ] Migration `V6__tokens.sql`
-- [ ] `SecureTokenGenerator`: generates cryptographically random URL-safe tokens
-- [ ] `EmailService` interface and `EmailServiceImpl` (`@Async` with `JavaMailSender`, uses the `AsyncConfig` executor)
-- [ ] `TokenCleanupScheduler` (`@Scheduled`, removes expired/used tokens on a configurable interval)
-- [ ] `InvalidTokenException` handler already present in `GlobalExceptionHandler` (wired by `feature/core-architecture`)
-- [ ] Unit and integration tests
+- [x] `ActivationToken`, `BlacklistedToken`, `PasswordResetToken` entities and repositories (package `entity/token`, `repository`)
+- [x] Migration `V6__init_token_tables.sql` (activation_tokens, password_reset_tokens, blacklisted_tokens with FK to app_users, indexes on user_id)
+- [x] `SecureTokenGenerator` (`@Component`, `SecureRandom`, 32 bytes Base64 URL-safe without padding)
+- [x] `EmailService` interface and `EmailServiceImpl` (`@Async("emailTaskExecutor")` with `JavaMailSender`; uses executor from `AsyncConfig` in `feature/core-architecture`; `app.base-url` property for link generation)
+- [x] `ActivationTokenService`/`ActivationTokenServiceImpl`, `BlacklistedTokenService`/`BlacklistedTokenServiceImpl`, `PasswordResetTokenService`/`PasswordResetTokenServiceImpl`
+- [x] `TokenCleanupScheduler` (`@Scheduled(cron = "0 0 3 * * *")` daily at 3 AM; three separate `@Transactional` methods, one per table; uses `SchedulingConfig` from `feature/core-architecture`)
+- [x] `InvalidTokenException` handler already present in `GlobalExceptionHandler` (wired by `feature/core-architecture`)
+- [x] MailHog service added to `docker-compose.yml`; `application-dev.yml` points to `localhost:1025`; `application-prod.yml` reads `MAIL_HOST`/`MAIL_PORT`/`MAIL_USERNAME`/`MAIL_PASSWORD` from env; `.env.example` updated with `MAIL_*` and `APP_BASE_URL`
+- [x] Unit tests: `ActivationTokenServiceImplTest`, `BlacklistedTokenServiceImplTest`, `PasswordResetTokenServiceImplTest`, `EmailServiceImplTest`, `SecureTokenGeneratorTest`, `TokenCleanupSchedulerTest`
+- [x] Repository tests (Testcontainers): `ActivationTokenRepositoryTest`, `BlacklistedTokenRepositoryTest`, `PasswordResetTokenRepositoryTest`
+- [x] Fixed `@ActiveProfiles("test")` on all three `@SpringBootTest` full-context classes (`RepositoryAuditAspectTest`, `SpringBootTutorialApplicationTests`, `SecurityAuthorizationTest`) so `application-test.yml` (which stubs `spring.mail.host`) is loaded and `JavaMailSender` is auto-configured
+- [x] `JwtService`: added `jti` claim (random UUID per token via `.id(UUID.randomUUID().toString())`), `extractJti(String token)`, and `extractExpiration(String token)`; removed `isTokenValid()` (replaced by `JwtException` in filter + blacklist check)
+- [x] `AuthService.logout(String rawToken)` contract added to the interface
+- [x] `AuthServiceImpl.logout()`: extracts jti/username/expiration from token, loads `AppUser`, delegates to `BlacklistedTokenService.blacklist()`
+- [x] `AuthController`: `POST /api/v1/auth/logout` strips `Authorization: Bearer <token>` header and calls `authService.logout()`
+- [x] `JwtAuthFilter`: injects `BlacklistedTokenService`; checks `isBlacklisted(jti)` before populating the `SecurityContext`; catches `DataAccessException` alongside `JwtException` for fail-open behaviour on DB outages
+- [x] Tests: `JwtServiceTest` rewritten for jti model; `AuthServiceImplTest` extended with `@Mock BlacklistedTokenService` + two `logout()` tests; `AuthControllerTest` gains `_08_`/`_09_` for `POST /logout`; `SecurityAuthorizationTest._16_` exercises the full blacklist lifecycle (login -> GET 200 -> logout -> GET 401); all `@WebMvcTest` slices updated with `@MockitoBean BlacklistedTokenService`
 
 ## feature/user-management
 
@@ -784,19 +819,24 @@ Admin-facing user management: list, view, activate/deactivate accounts, assign r
 |---|---|---|---|
 | GET | `/api/v1/users` | Paginated list of users | ADMIN |
 | GET | `/api/v1/users/{id}` | User detail | ADMIN |
-| PUT | `/api/v1/users/{id}/roles` | Assign roles to a user | ADMIN |
+| PATCH | `/api/v1/users/{id}/roles` | Add and/or remove one or several roles on a user, body `{"add": [1, 2], "remove": [3]}` | ADMIN |
 | DELETE | `/api/v1/users/{id}` | Delete a user | ADMIN |
-| POST | `/api/v1/auth/activate` | Activate account with token | Public |
+| GET | `/api/v1/auth/activate` | Activate account with token | Public |
 | POST | `/api/v1/auth/forgot-password` | Request a password-reset email | Public |
 | POST | `/api/v1/auth/reset-password` | Reset password with token | Public |
 
 ### Tasks
 
-- [ ] Migration `V7__role_user.sql` (`role_user` join table)
-- [ ] `UserController` (ADMIN-only except activation/reset endpoints)
-- [ ] Account activation flow (register -> activation email -> activate)
-- [ ] Password-reset flow (forgot-password -> email -> reset)
-- [ ] Unit and integration tests
+- [x] Migration `V7__role_user.sql` (`role_user` join table, seeds ADMIN/USER roles, migrates enum data)
+- [x] `AppUser` refactored from `@Enumerated Role` to `@ManyToMany Set<Role>` + `boolean enabled`
+- [x] `UserDetailsServiceImpl` maps roles to `ROLE_` prefixed authorities, propagates `disabled(!enabled)`
+- [x] `AppUserRepository.findByUsername` annotated `@EntityGraph(attributePaths="roles")` to avoid `LazyInitializationException` in `JwtAuthFilter`
+- [x] `AuthServiceImpl.register()` sets `enabled=false`, loads USER role from DB, sends activation email
+- [x] `UserController` (ADMIN-only, `@PreAuthorize` at class level)
+- [x] Account activation flow (register -> activation email -> `GET /auth/activate?token=`)
+- [x] Password-reset flow (forgot-password -> email -> `POST /auth/reset-password`)
+- [x] `UserResponse` exposes `account_locked` field so the Angular users list can show lock status on initial load
+- [x] Unit and integration tests (service, repository, controller, security authorization)
 
 ## Order of work
 

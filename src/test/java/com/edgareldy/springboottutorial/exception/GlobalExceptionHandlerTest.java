@@ -5,12 +5,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.edgareldy.springboottutorial.dto.common.ApiResponse;
+import io.jsonwebtoken.ExpiredJwtException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -18,8 +18,8 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
-import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -99,32 +99,32 @@ class GlobalExceptionHandlerTest {
                 handler.handleBadCredentials(new BadCredentialsException("Bad credentials"), request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-        assertThat(response.getBody().message()).isEqualTo("Invalid email or password");
+        assertThat(response.getBody().message()).isEqualTo("Invalid username or password");
         assertThat(response.getBody().data().getStatus()).isEqualTo(401);
     }
 
     @Test
-    void _06_ShouldReturn401_WhenAccountIsLocked() {
+    void _06_ShouldReturn423_WhenAccountIsLocked() {
         HttpServletRequest request = mockRequest("/api/v1/auth/login");
 
         ResponseEntity<ApiResponse<ProblemDetail>> response =
                 handler.handleLocked(new LockedException("Account is locked"), request);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getStatusCode().value()).isEqualTo(423);
         assertThat(response.getBody().message()).isEqualTo("Account is locked");
-        assertThat(response.getBody().data().getStatus()).isEqualTo(401);
+        assertThat(response.getBody().data().getStatus()).isEqualTo(423);
     }
 
     @Test
-    void _07_ShouldReturn401_WhenAccountIsDisabled() {
+    void _07_ShouldReturn403_WhenAccountIsDisabled() {
         HttpServletRequest request = mockRequest("/api/v1/auth/login");
 
         ResponseEntity<ApiResponse<ProblemDetail>> response =
                 handler.handleDisabled(new DisabledException("Account is not activated"), request);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         assertThat(response.getBody().message()).isEqualTo("Account is not activated");
-        assertThat(response.getBody().data().getStatus()).isEqualTo(401);
+        assertThat(response.getBody().data().getStatus()).isEqualTo(403);
     }
 
     @Test
@@ -176,6 +176,18 @@ class GlobalExceptionHandlerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
         assertThat(response.getBody().data().getStatus()).isEqualTo(500);
+    }
+
+    @Test
+    void _12_ShouldReturn401_WhenJwtTokenExpired() {
+        HttpServletRequest request = mockRequest("/api/v1/auth/token-info");
+
+        ResponseEntity<ApiResponse<ProblemDetail>> response =
+                handler.handleExpiredJwt(mock(ExpiredJwtException.class), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getBody().data().getStatus()).isEqualTo(401);
+        assertThat(response.getBody().message()).isEqualTo("JWT token has expired");
     }
 
     private HttpServletRequest mockRequest(String uri) {

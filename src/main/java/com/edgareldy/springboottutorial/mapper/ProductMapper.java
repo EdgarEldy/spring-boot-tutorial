@@ -42,7 +42,7 @@ public interface ProductMapper {
     default ProductResponse toDetailResponse(Product product, List<ProductImageResponse> images) {
         ProductResponse base = toResponse(product);
         return new ProductResponse(base.id(), base.productName(), base.unitPrice(),
-                base.description(), base.active(), base.categoryId(), base.categoryName(), images);
+                base.description(), base.active(), base.stock(), base.categoryId(), base.categoryName(), images);
     }
 
     @Mapping(target = "id", ignore = true)

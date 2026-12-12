@@ -14,6 +14,7 @@ import com.edgareldy.springboottutorial.entity.Product;
 import com.edgareldy.springboottutorial.mapper.ProductImageMapper;
 import com.edgareldy.springboottutorial.mapper.ProductMapper;
 import com.edgareldy.springboottutorial.repository.CategoryRepository;
+import com.edgareldy.springboottutorial.repository.OrderRepository;
 import com.edgareldy.springboottutorial.repository.ProductImageRepository;
 import com.edgareldy.springboottutorial.repository.ProductRepository;
 import com.edgareldy.springboottutorial.service.ProductService;
@@ -80,6 +81,13 @@ class ProductServiceCacheTest {
     @MockitoBean
     private ProductImageMapper productImageMapper;
 
+    // Not exercised by any test in this class directly: ProductServiceImpl
+    // gained this dependency once feature/orders merged (delete() checks
+    // for existing orders before deleting), and this narrow @SpringBootTest
+    // slice needs it satisfied to construct the bean at all.
+    @MockitoBean
+    private OrderRepository orderRepository;
+
     @BeforeEach
     void clearCache() {
         Cache products = cacheManager.getCache("products");
@@ -135,6 +143,7 @@ class ProductServiceCacheTest {
         when(productRepository.findByIdWithCategory(1L)).thenReturn(Optional.of(product));
         when(productMapper.toDetailResponse(eq(product), any())).thenReturn(response);
         when(productRepository.existsById(1L)).thenReturn(true);
+        when(orderRepository.existsByProductId(1L)).thenReturn(false);
 
         productService.findById(1L);
         productService.delete(1L);
