@@ -61,10 +61,16 @@ public class ProductSteps {
                 """.formatted(name, price, ctx.getLastCategoryId()).trim();
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.setBearerAuth(ctx.getAccessToken());
-        ResponseEntity<String> response = restTemplate.postForEntity(
-                "/api/v1/products", new HttpEntity<>(body, headers), String.class);
-        ctx.setLastResponse(response);
+        if (ctx.getAccessToken() != null) {
+            headers.setBearerAuth(ctx.getAccessToken());
+        }
+        ctx.setLastResponse(restTemplate.postForEntity(
+                "/api/v1/products", new HttpEntity<>(body, headers), String.class));
+    }
+
+    @When("the client requests a product with id {long}")
+    public void requestProductByExactId(long id) {
+        ctx.setLastResponse(restTemplate.getForEntity("/api/v1/products/" + id, String.class));
     }
 
     @Then("the response contains a list of products")
