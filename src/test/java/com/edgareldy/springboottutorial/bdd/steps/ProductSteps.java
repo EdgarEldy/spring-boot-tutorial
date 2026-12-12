@@ -11,6 +11,7 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import java.math.BigDecimal;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpEntity;
@@ -54,11 +55,16 @@ public class ProductSteps {
         ctx.setLastResponse(response);
     }
 
-    @When("the admin creates a product {string} with price {string} in that category")
-    public void adminCreatesProduct(String name, String price) {
+    @When("the admin creates a product in that category:")
+    public void adminCreatesProduct(Map<String, String> data) {
         String body = """
-                {"product_name":"%s","unit_price":%s,"category_id":%d,"stock":10}
-                """.formatted(name, price, ctx.getLastCategoryId()).trim();
+                {"product_name":"%s","unit_price":%s,"category_id":%d,"stock":%s}
+                """.formatted(
+                        data.get("name"),
+                        data.get("price"),
+                        ctx.getLastCategoryId(),
+                        data.getOrDefault("stock", "10")
+                ).trim();
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         if (ctx.getAccessToken() != null) {
