@@ -18,6 +18,7 @@ configuration du cache, structure de sécurité, et setup Docker + CI.
 - Comment exposer un endpoint Actuator personnalisé avec `@Endpoint`
 - Comment configurer CORS, la documentation OpenAPI et l'audit JPA comme infrastructure partagée
 - Comment conteneuriser l'application avec Docker Compose et automatiser le CI avec GitHub Actions
+- Comment configurer JaCoCo pour instrumenter les tests et générer un rapport de couverture HTML sur `mvn verify`
 
 ---
 
@@ -102,6 +103,45 @@ Active `@EnableJpaAuditing`, qui active les annotations `@CreatedDate` et `@Last
 de Spring Data sur les champs d'entités. Configuré ici pour être disponible dans toutes les
 branches suivantes sans dupliquer l'annotation.
 
+### Couverture de code JaCoCo
+
+`jacoco-maven-plugin` 0.8.12 est configuré avec deux exécutions :
+
+- **`prepare-agent`** (phase par défaut : `initialize`) — attache l'agent Java JaCoCo aux JVMs
+  de Surefire et Failsafe. Il injecte `-javaagent:...` dans la propriété `argLine`, héritée
+  par les deux plugins. Aucune configuration supplémentaire n'est nécessaire ; l'agent collecte
+  les données de couverture automatiquement.
+
+- **`report`** (phase : `verify`) — lit les données collectées et génère un rapport HTML, XML
+  et CSV. Le rapport HTML se trouve dans `target/site/jacoco/index.html`.
+
+```xml
+<plugin>
+    <groupId>org.jacoco</groupId>
+    <artifactId>jacoco-maven-plugin</artifactId>
+    <version>${jacoco.version}</version>
+    <executions>
+        <execution>
+            <goals><goal>prepare-agent</goal></goals>
+        </execution>
+        <execution>
+            <id>report</id>
+            <phase>verify</phase>
+            <goals><goal>report</goal></goals>
+        </execution>
+    </executions>
+</plugin>
+```
+
+`jacoco.version` et `archunit.version` sont tous deux épinglés dans `<properties>` pour
+pouvoir être mis à jour indépendamment du BOM Spring Boot.
+
+> **La couverture inclut les tests BDD :** Failsafe (qui exécute `CucumberIT`) hérite aussi
+> de l'`argLine` de `prepare-agent`, donc les scénarios BDD contribuent au rapport de couverture
+> aux côtés des tests unitaires et d'intégration.
+
+---
+
 ### Docker et CI
 
 `docker-compose.yml` démarre PostgreSQL 16 et MailHog avec l'application. Toutes les valeurs
@@ -134,3 +174,4 @@ pull request ciblant ces branches : `mvn clean test` avec Testcontainers.
 | `docker-compose.yml` | Stack de développement local |
 | `.env.example` | Modèle de variables d'environnement |
 | `.github/workflows/ci.yml` | Pipeline GitHub Actions |
+| `pom.xml` (`jacoco-maven-plugin`) | Instrumentation de couverture et rapport HTML |

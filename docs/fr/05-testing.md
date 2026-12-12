@@ -9,10 +9,14 @@ slice de test Spring différent pour ne charger que ce dont il a besoin.
 ## Pyramide de tests
 
 ```
+               [Tests BDD]
+               CucumberIT + @SpringBootTest + Testcontainers
+               41 scénarios, pile HTTP complète, PostgreSQL réel
+
          [Intégration]
          @SpringBootTest + Testcontainers
          Contexte Spring complet, PostgreSQL réel
-         (SecurityAuthorizationTest, tests de cache)
+         (EcommerceIntegrationTest, tests de cache)
 
       [Tests de contrôleurs]
       @WebMvcTest + @MockitoBean
@@ -181,3 +185,29 @@ Pour les tests `@SpringBootTest(classes = {...})` qui listent des classes explic
 revérifiez la liste chaque fois qu'un constructeur de service gagne une nouvelle dépendance.
 Un test qui mockait trois dépendances échouera à construire le service après l'ajout d'une
 quatrième.
+
+---
+
+## Tests BDD
+
+Les tests BDD utilisent `@CucumberContextConfiguration` + `@SpringBootTest(webEnvironment = RANDOM_PORT)`
+avec une instance PostgreSQL Testcontainers dédiée. Ils exercent la pile HTTP complète sur
+les neuf modules de l'application (41 scénarios au total).
+
+Le point d'entrée est `CucumberIT`, une JUnit Platform Suite qui détecte tous les fichiers
+feature dans `classpath:features`. Lancement :
+
+```bash
+mvn verify
+```
+
+Voir [21-bdd-branch.md](21-bdd-branch.md) pour la mise en place complète.
+
+---
+
+## Couverture de code (JaCoCo)
+
+`jacoco-maven-plugin` instrumente chaque exécution de test via `prepare-agent` et génère un
+rapport HTML dans `target/site/jacoco/index.html` après `mvn verify`. Le rapport couvre les
+tests unitaires (Surefire) et les tests BDD/intégration (Failsafe) en une seule passe, car
+les deux plugins héritent de l'`argLine` de l'agent.
