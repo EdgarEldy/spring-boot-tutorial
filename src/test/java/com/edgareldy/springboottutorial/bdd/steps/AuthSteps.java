@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpEntity;
@@ -51,12 +52,18 @@ public class AuthSteps {
         assertThat(root.path("data").path("access_token").asText()).isNotBlank();
     }
 
-    @When("a user registers with email {string} and password {string}")
-    public void registerUser(String email, String password) {
-        String username = email.split("@")[0];
+    @When("a user registers:")
+    public void registerUser(Map<String, String> data) {
         String body = """
-                {"first_name":"Test","last_name":"User","username":"%s","email":"%s","password":"%s","confirm_password":"%s"}
-                """.formatted(username, email, password, password).trim();
+                {"first_name":"%s","last_name":"%s","username":"%s","email":"%s","password":"%s","confirm_password":"%s"}
+                """.formatted(
+                        data.get("first_name"),
+                        data.get("last_name"),
+                        data.get("username"),
+                        data.get("email"),
+                        data.get("password"),
+                        data.getOrDefault("confirm_password", data.get("password"))
+                ).trim();
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         ctx.setLastResponse(restTemplate.postForEntity(
