@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
+import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.client.TestRestTemplate;
@@ -31,7 +32,8 @@ public class CustomerSteps {
     }
 
     @When("the admin creates a customer:")
-    public void adminCreatesCustomer(Map<String, String> data) throws Exception {
+    public void adminCreatesCustomer(List<Map<String, String>> rows) throws Exception {
+        Map<String, String> data = rows.get(0);
         String body = """
                 {"first_name":"%s","last_name":"%s","telephone":"%s","email":"%s","address":"%s"}
                 """.formatted(
@@ -56,7 +58,8 @@ public class CustomerSteps {
     }
 
     @When("an unauthenticated user creates a customer:")
-    public void unauthCreatesCustomer(Map<String, String> data) {
+    public void unauthCreatesCustomer(List<Map<String, String>> rows) {
+        Map<String, String> data = rows.get(0);
         String body = """
                 {"first_name":"%s","last_name":"%s","telephone":"%s","email":"%s","address":"%s"}
                 """.formatted(
