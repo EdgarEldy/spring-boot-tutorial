@@ -13,6 +13,9 @@ app:
   frontend-url: ${APP_FRONTEND_URL:http://localhost:4200}
   mail:
     from: ${MAIL_FROM:noreply@spring-boot-tutorial.com}
+  storage:
+    upload-dir: ${APP_STORAGE_UPLOAD_DIR:./uploads/products}
+    max-file-size-mb: 5
 
 jwt:
   secret: ${JWT_SECRET}
