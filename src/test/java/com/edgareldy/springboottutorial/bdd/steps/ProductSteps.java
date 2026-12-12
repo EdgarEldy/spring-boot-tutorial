@@ -11,6 +11,7 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.client.TestRestTemplate;
@@ -56,7 +57,8 @@ public class ProductSteps {
     }
 
     @When("the admin creates a product in that category:")
-    public void adminCreatesProduct(Map<String, String> data) {
+    public void adminCreatesProduct(List<Map<String, String>> rows) {
+        Map<String, String> data = rows.get(0);
         String body = """
                 {"product_name":"%s","unit_price":%s,"category_id":%d,"stock":%s}
                 """.formatted(
