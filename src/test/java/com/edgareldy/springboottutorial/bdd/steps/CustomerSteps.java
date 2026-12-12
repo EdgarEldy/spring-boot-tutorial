@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpEntity;
@@ -29,11 +30,17 @@ public class CustomerSteps {
                 "/api/v1/customers", HttpMethod.GET, new HttpEntity<>(headers), String.class));
     }
 
-    @When("the admin creates a customer {string} {string} with email {string}")
-    public void adminCreatesCustomer(String firstName, String lastName, String email) throws Exception {
+    @When("the admin creates a customer:")
+    public void adminCreatesCustomer(Map<String, String> data) throws Exception {
         String body = """
-                {"first_name":"%s","last_name":"%s","telephone":"+33612345678","email":"%s","address":"123 BDD Street"}
-                """.formatted(firstName, lastName, email).trim();
+                {"first_name":"%s","last_name":"%s","telephone":"%s","email":"%s","address":"%s"}
+                """.formatted(
+                        data.get("first_name"),
+                        data.get("last_name"),
+                        data.getOrDefault("telephone", "+33612345678"),
+                        data.get("email"),
+                        data.getOrDefault("address", "123 BDD Street")
+                ).trim();
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         if (ctx.getAccessToken() != null) {
@@ -48,11 +55,17 @@ public class CustomerSteps {
         }
     }
 
-    @When("an unauthenticated user creates a customer with email {string}")
-    public void unauthCreatesCustomer(String email) {
+    @When("an unauthenticated user creates a customer:")
+    public void unauthCreatesCustomer(Map<String, String> data) {
         String body = """
-                {"first_name":"Test","last_name":"User","telephone":"+33612345678","email":"%s","address":"123 BDD Street"}
-                """.formatted(email).trim();
+                {"first_name":"%s","last_name":"%s","telephone":"%s","email":"%s","address":"%s"}
+                """.formatted(
+                        data.getOrDefault("first_name", "Test"),
+                        data.getOrDefault("last_name", "User"),
+                        data.getOrDefault("telephone", "+33612345678"),
+                        data.get("email"),
+                        data.getOrDefault("address", "123 BDD Street")
+                ).trim();
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         ctx.setLastResponse(restTemplate.postForEntity(
