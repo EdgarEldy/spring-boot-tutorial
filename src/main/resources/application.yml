@@ -20,6 +20,6 @@ app:
     max-file-size-mb: 5
 
 jwt:
-  secret: ${JWT_SECRET:dev-only-jwt-secret-please-override-in-production-0123456789}
+  secret: ${JWT_SECRET}
   expiration-ms: 3600000
   refresh-expiration-ms: 604800000

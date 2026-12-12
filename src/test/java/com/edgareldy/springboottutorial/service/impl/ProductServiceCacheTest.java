@@ -75,18 +75,18 @@ class ProductServiceCacheTest {
     @MockitoBean
     private ProductMapper productMapper;
 
+    @MockitoBean
+    private ProductImageRepository productImageRepository;
+
+    @MockitoBean
+    private ProductImageMapper productImageMapper;
+
     // Not exercised by any test in this class directly: ProductServiceImpl
     // gained this dependency once feature/orders merged (delete() checks
     // for existing orders before deleting), and this narrow @SpringBootTest
     // slice needs it satisfied to construct the bean at all.
     @MockitoBean
     private OrderRepository orderRepository;
-
-    @MockitoBean
-    private ProductImageRepository productImageRepository;
-
-    @MockitoBean
-    private ProductImageMapper productImageMapper;
 
     @BeforeEach
     void clearCache() {
@@ -106,7 +106,7 @@ class ProductServiceCacheTest {
     void _01_ShouldHitRepositoryOnce_WhenFindByIdCalledTwice() {
         Product product = sampleProduct();
         ProductResponse response =
-                new ProductResponse(1L, "Keyboard", new BigDecimal("79.99"), null, true, 1L, "Electronics", List.of());
+                new ProductResponse(1L, "Keyboard", new BigDecimal("79.99"), null, true, 0, 1L, "Electronics", List.of());
         when(productRepository.findByIdWithCategory(1L)).thenReturn(Optional.of(product));
         when(productMapper.toDetailResponse(eq(product), any())).thenReturn(response);
 
@@ -120,7 +120,7 @@ class ProductServiceCacheTest {
     void _02_ShouldEvictCache_WhenProductUpdated() {
         Product product = sampleProduct();
         ProductResponse response =
-                new ProductResponse(1L, "Keyboard", new BigDecimal("79.99"), null, true, 1L, "Electronics", List.of());
+                new ProductResponse(1L, "Keyboard", new BigDecimal("79.99"), null, true, 0, 1L, "Electronics", List.of());
         when(productRepository.findByIdWithCategory(1L)).thenReturn(Optional.of(product));
         when(productMapper.toDetailResponse(eq(product), any())).thenReturn(response);
         when(productMapper.toResponse(product)).thenReturn(response);
@@ -129,7 +129,7 @@ class ProductServiceCacheTest {
         when(productRepository.save(any(Product.class))).thenReturn(product);
 
         productService.findById(1L);
-        productService.update(1L, new ProductRequest(1L, "Mechanical Keyboard", null, new BigDecimal("99.99")));
+        productService.update(1L, new ProductRequest(1L, "Mechanical Keyboard", null, new BigDecimal("99.99"), 0));
         productService.findById(1L);
 
         verify(productRepository, times(2)).findByIdWithCategory(1L);
@@ -139,7 +139,7 @@ class ProductServiceCacheTest {
     void _03_ShouldEvictCache_WhenProductDeleted() {
         Product product = sampleProduct();
         ProductResponse response =
-                new ProductResponse(1L, "Keyboard", new BigDecimal("79.99"), null, true, 1L, "Electronics", List.of());
+                new ProductResponse(1L, "Keyboard", new BigDecimal("79.99"), null, true, 0, 1L, "Electronics", List.of());
         when(productRepository.findByIdWithCategory(1L)).thenReturn(Optional.of(product));
         when(productMapper.toDetailResponse(eq(product), any())).thenReturn(response);
         when(productRepository.existsById(1L)).thenReturn(true);
