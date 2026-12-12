@@ -66,7 +66,7 @@ class DataSeederTest {
         when(roleRepository.findByRoleNameIgnoreCase("ADMIN")).thenReturn(Optional.of(adminRole));
         when(passwordEncoder.encode(any())).thenReturn("hashed");
 
-        dataSeeder.seedDemoData(false).run();
+        dataSeeder.buildRunner(false).run();
 
         verify(categoryRepository, times(2)).save(any(Category.class));
         verify(productRepository, times(3)).save(any(Product.class));
@@ -78,7 +78,7 @@ class DataSeederTest {
         when(categoryRepository.count()).thenReturn(1L);
         when(appUserRepository.count()).thenReturn(1L);
 
-        dataSeeder.seedDemoData(false).run();
+        dataSeeder.buildRunner(false).run();
 
         verify(categoryRepository, never()).save(any());
         verify(productRepository, never()).save(any());
@@ -95,7 +95,7 @@ class DataSeederTest {
         when(passwordEncoder.encode(DataSeeder.DEMO_PASSWORD)).thenReturn("encoded-demo-password");
         when(appUserRepository.findAll()).thenReturn(List.of(admin, user));
 
-        dataSeeder.seedDemoData(true).run();
+        dataSeeder.buildRunner(true).run();
 
         verify(appUserRepository).saveAll(List.of(admin, user));
         org.junit.jupiter.api.Assertions.assertEquals("encoded-demo-password", admin.getPassword());
