@@ -1,6 +1,8 @@
 app:
   base-url: http://localhost:8080
   frontend-url: http://localhost:4200
+  mail:
+    from: noreply@spring-boot-tutorial.com
 
 jwt:
   secret: test-only-jwt-secret-please-do-not-use-in-production-0123456789abcdef
