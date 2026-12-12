@@ -12,6 +12,8 @@ public class ScenarioContext {
     private String accessToken;
     private Long lastProductId;
     private Long lastCategoryId;
+    private Long lastOrderId;
+    private Long lastCustomerId;
 
     public ResponseEntity<String> getLastResponse() { return lastResponse; }
     public void setLastResponse(ResponseEntity<String> response) { this.lastResponse = response; }
@@ -24,4 +26,10 @@ public class ScenarioContext {
 
     public Long getLastCategoryId() { return lastCategoryId; }
     public void setLastCategoryId(Long id) { this.lastCategoryId = id; }
+
+    public Long getLastOrderId() { return lastOrderId; }
+    public void setLastOrderId(Long id) { this.lastOrderId = id; }
+
+    public Long getLastCustomerId() { return lastCustomerId; }
+    public void setLastCustomerId(Long id) { this.lastCustomerId = id; }
 }
