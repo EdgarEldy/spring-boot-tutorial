@@ -9,3 +9,15 @@ Feature: Cart and Checkout
     Then the response status is 201
     And the order contains product "BDD CartProd"
     And the cart is empty after checkout
+
+  Scenario: User can view their cart
+    Given a registered and enabled user "bdd_view_cart@test.com" with password "Password1@"
+    And the user is logged in with email "bdd_view_cart@test.com" and password "Password1@"
+    When the user views the cart
+    Then the response status is 200
+
+  Scenario: Checkout with empty cart fails
+    Given a registered and enabled user "bdd_empty_cart@test.com" with password "Password1@"
+    And the user is logged in with email "bdd_empty_cart@test.com" and password "Password1@"
+    When the user places an order
+    Then the response status is 400
