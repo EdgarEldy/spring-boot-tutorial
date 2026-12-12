@@ -83,8 +83,10 @@ public interface OrderMapper {
                 p.productUnitPrice(),
                 null,
                 p.productActive(),
+                0,
                 p.productCategoryId(),
-                p.productCategoryName());
+                p.productCategoryName(),
+                List.of());
         return new OrderResponse(
                 p.id(), customer, product, p.quantity(),
                 p.orderNumber(), p.status().name(), p.totalAmount(), List.of());
