@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
+import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.client.TestRestTemplate;
@@ -53,7 +54,8 @@ public class AuthSteps {
     }
 
     @When("a user registers:")
-    public void registerUser(Map<String, String> data) {
+    public void registerUser(List<Map<String, String>> rows) {
+        Map<String, String> data = rows.get(0);
         String body = """
                 {"first_name":"%s","last_name":"%s","username":"%s","email":"%s","password":"%s","confirm_password":"%s"}
                 """.formatted(
