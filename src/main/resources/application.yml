@@ -12,6 +12,10 @@ spring:
       # Off in every profile unless asked for: Spring Boot would otherwise pick up
       # docker-compose.yml on any run from the project folder.
       enabled: ${DOCKER_COMPOSE_ENABLED:false}
+  mvc:
+    # DevTools turns this on, which would write business messages (and the personal
+    # data they quote) to the log a second time, unmasked.
+    log-resolved-exception: false
   jackson:
     serialization:
       write-dates-as-timestamps: false
