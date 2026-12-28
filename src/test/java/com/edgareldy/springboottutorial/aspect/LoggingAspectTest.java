@@ -64,6 +64,21 @@ class LoggingAspectTest {
     }
 
     @Test
+    void _11_ShouldMaskPersonalData_WhenRecordsAreNestedInAList() throws Throwable {
+        record Contact(String email) {
+        }
+        record Page(List<Contact> content) {
+        }
+        ProceedingJoinPoint joinPoint = fakeJoinPoint(FakeGenericService.class, "describe",
+                new Class<?>[] {String.class}, new Object[] {"x"}, "unused");
+        when(joinPoint.proceed()).thenReturn(new Page(List.of(new Contact("ada@example.com"))));
+
+        loggingAspect.logServiceCall(joinPoint);
+
+        assertThat(loggedMessages()).noneMatch(message -> message.contains("ada@example.com"));
+    }
+
+    @Test
     void _01_ShouldMaskArgument_WhenParameterNameIsSensitive() throws Throwable {
         ProceedingJoinPoint joinPoint = fakeJoinPoint(
                 "validate", new Class<?>[] {String.class}, new Object[] {"raw-secret-token"}, "unused-result");

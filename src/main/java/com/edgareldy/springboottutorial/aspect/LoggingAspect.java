@@ -4,6 +4,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.RecordComponent;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.regex.Pattern;
@@ -88,6 +89,10 @@ public class LoggingAspect {
         if (value == null) {
             return "null";
         }
+        // Recurse into lists, so that records wrapped in a page are masked too.
+        if (value instanceof Collection<?> collection) {
+            return collection.stream().map(this::describe).collect(Collectors.joining(", ", "[", "]"));
+        }
         Class<?> type = value.getClass();
         if (!type.isRecord()) {
             return value.toString();
@@ -102,7 +107,7 @@ public class LoggingAspect {
             return "***";
         }
         try {
-            return component.getAccessor().invoke(record);
+            return describe(component.getAccessor().invoke(record));
         } catch (ReflectiveOperationException ex) {
             return "?";
         }
