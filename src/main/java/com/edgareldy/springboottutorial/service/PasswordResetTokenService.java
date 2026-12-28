@@ -13,7 +13,8 @@ import com.edgareldy.springboottutorial.entity.user.AppUser;
  *   <li>{@code OTP} - mobile flow: 6-digit code typed by the user (5-minute TTL).
  *       The UI may first call {@link #verifyOtp} to confirm the code is valid
  *       before showing the new-password screen, then finalize via
- *       {@link #validateAndConsumeOtp}. Five wrong codes revoke the OTP.</li>
+ *       {@link #validateAndConsumeOtp}. Five wrong codes block the OTP
+ *       until it expires, see {@link #canIssueOtp}.</li>
  * </ul>
  * <p>
  * Created edgar.muhamyangabo on 10/30/26
@@ -24,6 +25,8 @@ import com.edgareldy.springboottutorial.entity.user.AppUser;
 public interface PasswordResetTokenService {
 
     String generate(AppUser user, PasswordResetTokenType type);
+
+    boolean canIssueOtp(AppUser user);
 
     AppUser validateAndConsume(String token);
 
