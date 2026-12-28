@@ -1235,3 +1235,10 @@ Final integration branch: merges `feature/product-images` into the main chain an
   the order already created instead of ordering twice.
 - With `PAYMENT_BASE_URL` set, checkout calls `POST {base-url}/payments`. A refusal answers 422, an
   unreachable gateway 503, and in both cases nothing is ordered. Without it every payment is approved.
+
+## Order notifications
+
+- `OrderNotificationListener` uses Spring Modulith's `@ApplicationModuleListener`: the event is stored in
+  `event_publication` until the listener returns, and delivered again after a restart if it did not.
+  E-mails themselves are sent asynchronously and remain best effort.
+- `app.notifications.listener=classic` selects the previous, deprecated `OrderCreatedEventListener`.
