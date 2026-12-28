@@ -122,12 +122,22 @@ Content-Type: application/json
   "otp": "123456"
 }
 
-### Confirm password reset with a link token or mobile OTP
-# The token query parameter accepts either the web reset token or the mobile OTP.
-POST {{passwordResetBase}}/confirm?token=PASTE_RESET_TOKEN_OR_OTP_HERE
+### Confirm password reset with the web link token
+POST {{passwordResetBase}}/confirm?token=PASTE_RESET_TOKEN_HERE
 Content-Type: application/json
 
 {
+  "new_password": "NewDemoPassword123!",
+  "confirm_password": "NewDemoPassword123!"
+}
+
+### Confirm password reset with the mobile OTP
+POST {{passwordResetBase}}/confirm-otp
+Content-Type: application/json
+
+{
+  "email": "ada@example.com",
+  "otp": "123456",
   "new_password": "NewDemoPassword123!",
   "confirm_password": "NewDemoPassword123!"
 }
@@ -304,6 +314,8 @@ Authorization: {{authHeader}}
 ### Checkout authenticated user's cart (USER)
 POST {{baseUrl}}/orders
 Authorization: {{authHeader}}
+# Reuse the same key to retry safely, change it for a new order.
+Idempotency-Key: checkout-001
 
 ### List orders visible to the authenticated user (USER/ADMIN)
 GET {{baseUrl}}/orders?page=0&size=20&sort=id,desc
