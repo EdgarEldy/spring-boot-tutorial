@@ -190,7 +190,8 @@ class SecurityAuthorizationTest {
 
     @Test
     void _16_ShouldReturn401_WhenRefreshTokenIsUsedAsAccessToken() throws Exception {
-        RegisterRequest register = new RegisterRequest("lamarr", "lamarr@example.com", "password123");
+        RegisterRequest register = new RegisterRequest(
+                "Hedy", "Lamarr", "lamarr", "lamarr@example.com", "Password1@", "Password1@");
         mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(register)))
