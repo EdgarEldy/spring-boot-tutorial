@@ -10,6 +10,7 @@ import com.edgareldy.springboottutorial.dto.auth.LoginRequest;
 import com.edgareldy.springboottutorial.dto.auth.RegisterRequest;
 import com.edgareldy.springboottutorial.dto.category.CategoryRequest;
 import com.edgareldy.springboottutorial.dto.customer.CustomerRequest;
+import com.edgareldy.springboottutorial.security.JwtService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
@@ -27,7 +28,7 @@ import org.springframework.test.web.servlet.MvcResult;
  * enforced by {@code SecurityConfig} are what gets exercised, not a
  * per-controller assumption about them. Mirrors the access table in the
  * README's feature/auth section (categories/products public read, ADMIN
- * write; customers/orders authenticated read, ADMIN write; auth endpoints
+ * write; customers ADMIN only; orders authenticated read, ADMIN write; auth endpoints
  * public except {@code /me}).
  * <p>
  * Created edgar.muhamyangabo on 7/8/26
@@ -46,6 +47,9 @@ class SecurityAuthorizationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private JwtService jwtService;
 
     @Test
     void _01_ShouldAllowAccess_WhenListingCategoriesAnonymously() throws Exception {
@@ -84,9 +88,13 @@ class SecurityAuthorizationTest {
     }
 
     @Test
-    void _06_ShouldAllowAccess_WhenAuthenticatedUserListsCustomers() throws Exception {
+    void _06_ShouldReturn403_WhenNonAdminListsCustomers() throws Exception {
         mockMvc.perform(get("/api/v1/customers").with(user("ada").roles("USER")))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/customers/1").with(user("ada").roles("USER")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/customers/1/orders").with(user("ada").roles("USER")))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -161,7 +169,7 @@ class SecurityAuthorizationTest {
         String token = objectMapper.readTree(loginResult.getResponse().getContentAsString())
                 .path("data").path("access_token").asText();
 
-        mockMvc.perform(get("/api/v1/customers").header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
     }
 
@@ -177,6 +185,20 @@ class SecurityAuthorizationTest {
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(wrongPassword)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void _16_ShouldReturn401_WhenRefreshTokenIsUsedAsAccessToken() throws Exception {
+        RegisterRequest register = new RegisterRequest("lamarr", "lamarr@example.com", "password123");
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(register)))
+                .andExpect(status().isCreated());
+
+        String refreshToken = jwtService.generateRefreshToken("lamarr");
+
+        mockMvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + refreshToken))
                 .andExpect(status().isUnauthorized());
     }
 }
