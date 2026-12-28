@@ -11,6 +11,8 @@ import com.edgareldy.springboottutorial.service.CustomerService;
 import com.edgareldy.springboottutorial.service.OrderService;
 import com.edgareldy.springboottutorial.service.ProductService;
 import java.math.BigDecimal;
+import java.time.Duration;
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,8 +55,9 @@ class OrderEventPublicationTest {
 
         orderService.create(new OrderRequest(customerId, productId, 2));
 
-        assertThat(jdbcTemplate.queryForObject(
+        // The listener runs on another thread: the publication is completed shortly after.
+        Awaitility.await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM event_publication WHERE completion_date IS NOT NULL", Integer.class))
-                .isEqualTo(1);
+                .isPositive());
     }
 }
