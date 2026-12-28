@@ -27,6 +27,7 @@ import com.edgareldy.springboottutorial.service.PasswordResetTokenService;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import com.edgareldy.springboottutorial.service.RefreshTokenService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -71,6 +72,8 @@ class UserServiceImplTest {
 
     @Mock
     private PasswordEncoder passwordEncoder;
+    @Mock
+    private RefreshTokenService refreshTokenService;
 
     @InjectMocks
     private UserServiceImpl userService;
@@ -289,6 +292,7 @@ class UserServiceImplTest {
         appUser.setEnabled(true);
         when(appUserRepository.findByEmailIgnoreCase("ada@example.com"))
                 .thenReturn(Optional.of(appUser));
+        when(passwordResetTokenService.canIssueOtp(appUser)).thenReturn(true);
         when(passwordResetTokenService.generate(appUser, PasswordResetTokenType.OTP)).thenReturn("654321");
 
         userService.forgotPasswordMobile("ada@example.com");
@@ -337,6 +341,7 @@ class UserServiceImplTest {
 
         assertThat(appUser.getPassword()).isEqualTo("new-hashed");
         verify(appUserRepository).save(appUser);
+        verify(refreshTokenService).deleteByUser(appUser);
     }
 
     @Test
@@ -416,5 +421,28 @@ class UserServiceImplTest {
         userService.updateProfile(1L, request);
 
         assertThat(appUser.getEmail()).isEqualTo("new@example.com");
+    }
+
+    @Test
+    void _18_ShouldSendNothing_WhenOtpIsThrottled() {
+        appUser.setEnabled(true);
+        when(appUserRepository.findByEmailIgnoreCase("ada@example.com")).thenReturn(Optional.of(appUser));
+        when(passwordResetTokenService.canIssueOtp(appUser)).thenReturn(false);
+
+        userService.forgotPasswordMobile("ada@example.com");
+
+        verify(passwordResetTokenService, never()).generate(any(), any());
+        verify(emailService, never()).sendPasswordResetOtpEmail(any(), any());
+    }
+
+    @Test
+    void _19_ShouldSavePasswordAndRevokeSession_WhenOtpResetIsValid() {
+        when(passwordResetTokenService.validateAndConsumeOtp("ada@example.com", "654321")).thenReturn(appUser);
+        when(passwordEncoder.encode("NewPass1@")).thenReturn("new-hashed");
+
+        userService.resetPasswordWithOtp("ada@example.com", "654321", "NewPass1@");
+
+        assertThat(appUser.getPassword()).isEqualTo("new-hashed");
+        verify(refreshTokenService).deleteByUser(appUser);
     }
 }
