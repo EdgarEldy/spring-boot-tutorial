@@ -1,9 +1,28 @@
 spring:
   application:
     name: spring-boot-tutorial
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      repositories:
+        enabled: false
   jackson:
     serialization:
       write-dates-as-timestamps: false
 
 server:
   port: 8080
+
+app:
+  cache:
+    type: ${APP_CACHE_TYPE:caffeine}
+
+management:
+  health:
+    redis:
+      # Turn on together with APP_CACHE_TYPE=redis, otherwise health reports an unused server.
+      enabled: ${REDIS_HEALTH_ENABLED:false}
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING:0.1}
