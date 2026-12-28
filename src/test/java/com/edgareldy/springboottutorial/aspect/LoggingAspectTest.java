@@ -47,6 +47,23 @@ class LoggingAspectTest {
     }
 
     @Test
+    void _10_ShouldMaskPersonalData_WhenRecordsAndMessagesCarryIt() throws Throwable {
+        record Contact(String email, String telephone, String address, String city) {
+        }
+        ProceedingJoinPoint joinPoint = fakeJoinPoint(FakeGenericService.class, "describe",
+                new Class<?>[] {String.class},
+                new Object[] {new Contact("ada@example.com", "5555 0001", "1 Some Street", "Paris")}, "done");
+        when(joinPoint.proceed()).thenThrow(new IllegalStateException("Email ada@example.com is already in use"));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> loggingAspect.logServiceCall(joinPoint))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(loggedMessages()).noneMatch(message -> message.contains("ada@example.com")
+                || message.contains("5555 0001") || message.contains("Some Street"));
+        assertThat(loggedMessages()).anyMatch(message -> message.contains("city=Paris"));
+    }
+
+    @Test
     void _01_ShouldMaskArgument_WhenParameterNameIsSensitive() throws Throwable {
         ProceedingJoinPoint joinPoint = fakeJoinPoint(
                 "validate", new Class<?>[] {String.class}, new Object[] {"raw-secret-token"}, "unused-result");
