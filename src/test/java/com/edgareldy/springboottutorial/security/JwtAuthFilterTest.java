@@ -10,6 +10,7 @@ import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -49,7 +50,10 @@ class JwtAuthFilterTest {
     @InjectMocks
     private JwtAuthFilter jwtAuthFilter;
 
+    // Also after each test: a leftover authentication is inherited by the MockMvc tests that
+    // run later on the same thread.
     @BeforeEach
+    @AfterEach
     void clearSecurityContext() {
         SecurityContextHolder.clearContext();
     }
