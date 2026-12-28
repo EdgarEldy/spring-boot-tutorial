@@ -2,6 +2,15 @@ jwt:
   secret: dev-only-jwt-secret-please-override-in-production-0123456789abcdef
 
 spring:
+  security:
+    user:
+      # The OAuth2 Resource Server dependency turns off the default user: naming it
+      # brings back the generated password needed to read the actuator endpoints.
+      name: user
+  docker:
+    compose:
+      file: compose.dev.yml
+      lifecycle-management: start-only
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/spring_boot_db}
     username: ${DB_USERNAME:spring_boot_db}
@@ -26,7 +35,10 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,appinfo
+        include: health,info,metrics,appinfo,prometheus
+  tracing:
+    sampling:
+      probability: 1.0
 
 logging:
   level:
