@@ -128,3 +128,16 @@ en bout avec un token authentique.
 | `src/test/java/.../security/AuthDtoMaskingTest.java` | Vérifie le masquage toString() |
 | `src/test/java/.../security/SecurityAuthorizationTest.java` | Test JWT de bout en bout |
 | `src/main/resources/db/migration/V2__init_users_and_roles.sql` | Schéma utilisateurs et rôles |
+
+---
+
+## Ajouts ultérieurs : OAuth2 Resource Server et limitation de débit
+
+Les jetons sont maintenant vérifiés par le Resource Server de Spring Security (`JwtResourceServerConfig`, qui
+refuse aussi les refresh tokens et les jetons déconnectés). `UserDetailsJwtConverter` charge le compte : un
+utilisateur désactivé ou verrouillé est refusé immédiatement. Un jeton invalide reçoit 401, même sur une route publique.
+
+`JwtAuthFilter`, décrit plus haut, est conservé et `@Deprecated` : `app.security.jwt-mode=filter` le réactive.
+
+La connexion, l'inscription et la réinitialisation du mot de passe acceptent 10 appels par minute et par client
+(`app.rate-limit.*`), puis répondent 429 avec un en-tête `Retry-After`.
