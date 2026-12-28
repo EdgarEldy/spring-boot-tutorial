@@ -83,6 +83,9 @@ public class SecurityConfig {
                         .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/categories/**", "/api/v1/products/**")
                         .hasRole("ADMIN")
+                        // Customer records hold personal data: reading them is ADMIN only too.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/customers/**")
+                        .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/customers/**", "/api/v1/orders/**")
                         .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/customers/**", "/api/v1/orders/**")
