@@ -336,22 +336,52 @@ collection:
             store: true
           rebuildPath: true
       - url: "{{ baseUrl }}/api/v1/password-reset/confirm"
-        name: Confirm reset (token or OTP)
+        name: Confirm reset (web link)
         meta:
           id: req_passwordreset_confirm0000000
           created: 1795900000000
           modified: 1795900000000
           isPrivate: false
-          description: "Consumes the token/OTP and sets the new password. Pass token as query param."
+          description: "Consumes the web link token, passed as query param."
           sortKey: -1795900400000
         method: POST
         parameters:
           - name: token
-            value: "123456"
+            value: "PASTE_RESET_TOKEN_HERE"
         body:
           mimeType: application/json
           text: |-
             {
+              "new_password": "NewPassword1@",
+              "confirm_password": "NewPassword1@"
+            }
+        headers:
+          - name: Content-Type
+            value: application/json
+        settings:
+          renderRequestBody: true
+          encodeUrl: true
+          followRedirects: global
+          cookies:
+            send: true
+            store: true
+          rebuildPath: true
+      - url: "{{ baseUrl }}/api/v1/password-reset/confirm-otp"
+        name: Confirm reset (mobile OTP)
+        meta:
+          id: req_passwordreset_confirmotp0000
+          created: 1795900000000
+          modified: 1795900000000
+          isPrivate: false
+          description: "Sets the new password from the e-mail and its 6-digit OTP."
+          sortKey: -1795900500000
+        method: POST
+        body:
+          mimeType: application/json
+          text: |-
+            {
+              "email": "ada@example.com",
+              "otp": "123456",
               "new_password": "NewPassword1@",
               "confirm_password": "NewPassword1@"
             }
@@ -1142,6 +1172,9 @@ collection:
         authentication:
           type: bearer
           token: "{{ token }}"
+        headers:
+          - name: Idempotency-Key
+            value: checkout-001
         settings:
           renderRequestBody: true
           encodeUrl: true
