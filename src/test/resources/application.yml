@@ -1,13 +1,11 @@
 app:
   base-url: http://localhost:8080
   frontend-url: http://localhost:4200
+  rate-limit:
+    # Test classes call the auth endpoints many times from one address.
+    enabled: false
 
 jwt:
   secret: test-only-jwt-secret-please-do-not-use-in-production-0123456789abcdef
   expiration-ms: 3600000
   refresh-expiration-ms: 604800000
-
-app:
-  rate-limit:
-    # Test classes call the auth endpoints many times from one address.
-    enabled: false
