@@ -84,3 +84,12 @@ stubbed only inside the test methods that actually invoke it, not in `@BeforeEac
 | `src/main/java/.../service/impl/OrderEmailServiceImpl.java` | Async, plain-text email, exception swallowed |
 | `src/main/java/.../event/OrderCreatedEventListener.java` | Reloads order, dispatches emails |
 | `src/main/java/.../repository/OrderRepository.java` | Adds findByIdWithItemsAndUser |
+
+---
+
+## Added later: Spring Modulith
+
+`OrderNotificationListener` replaces the listener above with `@ApplicationModuleListener`. The event is kept
+in `event_publication` (`V22`) until the listener returns, and delivered again at startup if it did not.
+E-mails are still sent asynchronously and remain best effort. The previous `OrderCreatedEventListener` is
+`@Deprecated`: `app.notifications.listener=classic` selects it.
