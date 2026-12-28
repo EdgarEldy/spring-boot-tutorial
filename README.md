@@ -1170,3 +1170,10 @@ Final integration branch: merges `feature/product-images` into the main chain an
 - `app.security.jwt-mode=filter` switches back to the hand written, deprecated `JwtAuthFilter`.
 - Login, registration and password reset routes accept 10 calls per minute and per client (429 beyond).
   Behind a reverse proxy, set `server.forward-headers-strategy` so the client address is the real one.
+
+## Checkout: idempotency and payment
+
+- `POST /api/v1/orders` accepts an optional `Idempotency-Key` header: retrying with the same key returns
+  the order already created instead of ordering twice.
+- With `PAYMENT_BASE_URL` set, checkout calls `POST {base-url}/payments`. A refusal answers 422, an
+  unreachable gateway 503, and in both cases nothing is ordered. Without it every payment is approved.
