@@ -1,4 +1,8 @@
 spring:
+  docker:
+    compose:
+      file: compose.dev.yml
+      lifecycle-management: start-only
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/spring_boot_db}
     username: ${DB_USERNAME:spring_boot_db}
@@ -23,7 +27,10 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,appinfo
+        include: health,info,metrics,appinfo,prometheus
+  tracing:
+    sampling:
+      probability: 1.0
 
 logging:
   level:
