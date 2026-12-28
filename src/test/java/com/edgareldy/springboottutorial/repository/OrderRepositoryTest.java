@@ -11,11 +11,13 @@ import com.edgareldy.springboottutorial.entity.Product;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import org.hibernate.Hibernate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -45,6 +47,9 @@ class OrderRepositoryTest {
 
     @Autowired
     private OrderRepository orderRepository;
+
+    @Autowired
+    private TestEntityManager entityManager;
 
     private Customer ada;
     private Customer grace;
@@ -177,6 +182,20 @@ class OrderRepositoryTest {
         assertThat(page.getTotalElements()).isEqualTo(2);
         assertThat(page.getContent()).allSatisfy(o ->
                 assertThat(o.getCustomer().getId()).isEqualTo(ada.getId()));
+    }
+
+    @Test
+    void _08_ShouldLoadCustomerAndItems_WhenFetchingForNotification() {
+        Long orderId = orderRepository.findByCustomerId(ada.getId(), PageRequest.of(0, 1))
+                .getContent().get(0).getId();
+        entityManager.flush();
+        entityManager.clear();
+
+        Order order = orderRepository.findByIdWithItemsAndUser(orderId).orElseThrow();
+
+        // The e-mails are built on another thread, where nothing can be lazily loaded.
+        assertThat(Hibernate.isInitialized(order.getCustomer())).isTrue();
+        assertThat(Hibernate.isInitialized(order.getItems())).isTrue();
     }
 
     private Order saveOrderWithItem(Customer c, Product p, int qty, BigDecimal total, String orderNum) {
