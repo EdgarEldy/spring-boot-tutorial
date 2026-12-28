@@ -8,11 +8,12 @@ import com.edgareldy.springboottutorial.entity.user.AppUser;
  * flows distinguished by {@link PasswordResetTokenType}:
  * <ul>
  *   <li>{@code LINK} - web flow: UUID token embedded in a reset link (1-hour TTL).
- *       Validated and consumed in one step by {@link #validateAndConsume}.</li>
+ *       Validated and consumed in one step by {@link #validateAndConsume}, which
+ *       rejects OTP codes.</li>
  *   <li>{@code OTP} - mobile flow: 6-digit code typed by the user (5-minute TTL).
  *       The UI may first call {@link #verifyOtp} to confirm the code is valid
  *       before showing the new-password screen, then finalize via
- *       {@link #validateAndConsume}.</li>
+ *       {@link #validateAndConsumeOtp}. Five wrong codes revoke the OTP.</li>
  * </ul>
  * <p>
  * Created edgar.muhamyangabo on 10/30/26
@@ -27,4 +28,6 @@ public interface PasswordResetTokenService {
     AppUser validateAndConsume(String token);
 
     AppUser verifyOtp(String email, String otp);
+
+    AppUser validateAndConsumeOtp(String email, String otp);
 }
