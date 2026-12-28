@@ -38,6 +38,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -183,6 +185,18 @@ class AuthServiceImplTest {
     }
 
     @Test
+    void _10_ShouldRefuseRefresh_WhenAccountIsDisabled() {
+        appUser.setEnabled(false);
+        when(refreshTokenService.validate("refresh-token"))
+                .thenReturn(RefreshToken.builder().user(appUser).token("refresh-token").build());
+
+        assertThatThrownBy(() -> authService.refresh("refresh-token"))
+                .isInstanceOf(DisabledException.class);
+
+        verify(jwtService, never()).generateToken(any());
+    }
+
+    @Test
     void _08_ShouldBlacklistTokenAndDeleteRefreshToken_WhenLogoutCalled() {
         String rawToken = "signed-token";
         String jti = "jti-123";
@@ -210,5 +224,16 @@ class AuthServiceImplTest {
                 .isInstanceOf(ResourceNotFoundException.class);
 
         verify(blacklistedTokenService, never()).blacklist(any(), any(), any(), any());
+    }
+
+    @Test
+    void _20_ShouldRefuseRefresh_WhenAccountIsLocked() {
+        appUser.setEnabled(true);
+        appUser.setAccountLocked(true);
+        when(refreshTokenService.validate("refresh-token"))
+                .thenReturn(RefreshToken.builder().user(appUser).token("refresh-token").build());
+
+        assertThatThrownBy(() -> authService.refresh("refresh-token"))
+                .isInstanceOf(LockedException.class);
     }
 }

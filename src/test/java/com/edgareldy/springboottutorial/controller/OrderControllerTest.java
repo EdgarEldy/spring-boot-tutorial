@@ -154,7 +154,7 @@ class OrderControllerTest {
     @Test
     @WithMockUser(username = "alice", roles = "USER")
     void _04_ShouldReturn201_WhenCheckoutSucceeds() throws Exception {
-        when(orderService.checkout("alice")).thenReturn(sampleCheckoutResponse());
+        when(orderService.checkout("alice", null)).thenReturn(sampleCheckoutResponse());
 
         mockMvc.perform(post("/api/v1/orders"))
                 .andExpect(status().isCreated())
@@ -168,7 +168,7 @@ class OrderControllerTest {
     @Test
     @WithMockUser(username = "alice", roles = "USER")
     void _05_ShouldReturn422_WhenCartIsEmpty() throws Exception {
-        when(orderService.checkout("alice")).thenThrow(new BusinessRuleException("Cart is empty"));
+        when(orderService.checkout("alice", null)).thenThrow(new BusinessRuleException("Cart is empty"));
 
         mockMvc.perform(post("/api/v1/orders"))
                 .andExpect(status().isUnprocessableEntity())
@@ -178,7 +178,7 @@ class OrderControllerTest {
     @Test
     @WithMockUser(username = "alice", roles = "USER")
     void _06_ShouldReturn404_WhenCartNotFound() throws Exception {
-        when(orderService.checkout("alice"))
+        when(orderService.checkout("alice", null))
                 .thenThrow(new ResourceNotFoundException("Cart not found for user: alice"));
 
         mockMvc.perform(post("/api/v1/orders"))

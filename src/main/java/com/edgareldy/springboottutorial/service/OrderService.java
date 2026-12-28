@@ -33,9 +33,11 @@ public interface OrderService {
      * Converts the authenticated user's cart into a new Order atomically.
      * The cart is cleared only if the Order is persisted successfully;
      * a rollback leaves the cart untouched. Prices are always re-read from
-     * the database, never trusted from the cart items.
+     * the database, never trusted from the cart items. When an idempotency
+     * key is given and already used by this user, the order created then is
+     * returned and nothing is ordered or charged again.
      */
-    OrderResponse checkout(String username);
+    OrderResponse checkout(String username, String idempotencyKey);
 
     OrderResponse create(OrderRequest request);
 

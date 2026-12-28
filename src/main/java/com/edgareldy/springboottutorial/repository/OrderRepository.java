@@ -20,6 +20,8 @@ import org.springframework.data.repository.query.Param;
  */
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
+    Optional<Order> findByUserIdAndIdempotencyKey(Long userId, String idempotencyKey);
+
     @Query("SELECT new com.edgareldy.springboottutorial.repository.OrderProjection("
             + "o.id, "
             + "c.id, c.firstName, c.lastName, c.telephone, c.email, c.address, "
