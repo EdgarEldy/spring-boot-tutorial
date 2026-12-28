@@ -1000,3 +1000,11 @@ Final integration branch: merges `feature/product-images` into the main chain an
 - `APP_CACHE_TYPE=redis` moves the `@Cacheable` caches to Redis without touching the services.
 - With the dev profile and `DOCKER_COMPOSE_ENABLED=true`, `spring-boot-docker-compose` starts `compose.dev.yml` (PostgreSQL, Redis, MailHog).
 - Metrics are exposed in Prometheus format on `/actuator/prometheus` (dev profile), and every log line carries a trace id.
+
+## Authentication modes and rate limiting
+
+- Bearer tokens are verified by Spring Security's OAuth2 Resource Server (`JwtResourceServerConfig`).
+  An invalid or expired token gets 401, even on a public route.
+- `app.security.jwt-mode=filter` switches back to the hand written, deprecated `JwtAuthFilter`.
+- Login, registration and password reset routes accept 10 calls per minute and per client (429 beyond).
+  Behind a reverse proxy, set `server.forward-headers-strategy` so the client address is the real one.
