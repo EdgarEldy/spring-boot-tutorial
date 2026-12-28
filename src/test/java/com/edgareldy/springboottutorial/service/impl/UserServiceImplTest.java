@@ -16,6 +16,7 @@ import com.edgareldy.springboottutorial.service.ActivationTokenService;
 import com.edgareldy.springboottutorial.service.EmailService;
 import com.edgareldy.springboottutorial.service.PasswordResetTokenService;
 import java.util.Optional;
+import com.edgareldy.springboottutorial.service.RefreshTokenService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -48,6 +49,8 @@ class UserServiceImplTest {
     private EmailService emailService;
     @Mock
     private PasswordEncoder passwordEncoder;
+    @Mock
+    private RefreshTokenService refreshTokenService;
 
     @InjectMocks
     private UserServiceImpl userService;
@@ -106,5 +109,6 @@ class UserServiceImplTest {
 
         assertThat(user.getPassword()).isEqualTo("hashed-new");
         verify(appUserRepository).save(user);
+        verify(refreshTokenService).deleteByUser(user);
     }
 }
