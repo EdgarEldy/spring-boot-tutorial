@@ -1,5 +1,6 @@
 package com.edgareldy.springboottutorial.security;
 
+import com.edgareldy.springboottutorial.service.BlacklistedTokenService;
 import io.jsonwebtoken.security.Keys;
 import javax.crypto.SecretKey;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -30,7 +31,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 public class JwtResourceServerConfig {
 
     @Bean
-    public JwtDecoder jwtDecoder(JwtProperties properties) {
+    public JwtDecoder jwtDecoder(JwtProperties properties, BlacklistedTokenService blacklistedTokenService) {
         SecretKey key = Keys.hmacShaKeyFor(properties.secret().getBytes());
         // JwtService lets jjwt pick the HMAC algorithm from the key length: mirror it.
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(key)
@@ -39,8 +40,13 @@ public class JwtResourceServerConfig {
         OAuth2TokenValidator<Jwt> notARefreshToken = jwt -> "refresh".equals(jwt.getClaimAsString("token_type"))
                 ? OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token"))
                 : OAuth2TokenValidatorResult.success();
+        // Logout blacklists the token's jti until it expires.
+        OAuth2TokenValidator<Jwt> notLoggedOut = jwt -> jwt.getId() != null
+                && blacklistedTokenService.isBlacklisted(jwt.getId())
+                ? OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token"))
+                : OAuth2TokenValidatorResult.success();
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
-                new JwtTimestampValidator(java.time.Duration.ZERO), notARefreshToken));
+                new JwtTimestampValidator(java.time.Duration.ZERO), notARefreshToken, notLoggedOut));
         return decoder;
     }
 
