@@ -120,4 +120,13 @@ class JwtServiceTest {
         assertThat(jwtService.extractAllClaims(token)).containsKey("sub");
         assertThat(jwtService.extractAllClaims(token).get("sub")).isEqualTo("ada");
     }
+
+    @Test
+    void refreshTokensIssuedInTheSameSecondAreDifferent() {
+        JwtService service = new JwtService(new JwtProperties(
+                "test-only-jwt-secret-please-do-not-use-in-production-0123456789abcdef", 60_000, 60_000));
+
+        org.assertj.core.api.Assertions.assertThat(service.generateRefreshToken("ada"))
+                .isNotEqualTo(service.generateRefreshToken("ada"));
+    }
 }

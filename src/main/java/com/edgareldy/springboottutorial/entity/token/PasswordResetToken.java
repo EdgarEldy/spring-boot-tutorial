@@ -40,4 +40,7 @@ public class PasswordResetToken extends AuditableToken {
 
     @Column(name = "expiry_date", nullable = false)
     private Instant expiryDate;
+
+    @Column(name = "attempts", nullable = false)
+    private int attempts;
 }
