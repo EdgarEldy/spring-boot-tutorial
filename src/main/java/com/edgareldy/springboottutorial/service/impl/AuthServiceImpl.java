@@ -9,6 +9,7 @@ import com.edgareldy.springboottutorial.entity.user.AppUser;
 import com.edgareldy.springboottutorial.exception.ResourceNotFoundException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
 import com.edgareldy.springboottutorial.mapper.AppUserMapper;
 import com.edgareldy.springboottutorial.repository.AppUserRepository;
 import com.edgareldy.springboottutorial.repository.RoleRepository;
@@ -99,6 +100,9 @@ public class AuthServiceImpl implements AuthService {
         AppUser appUser = refreshToken.getUser();
         if (!appUser.isEnabled()) {
             throw new DisabledException("Account is not activated");
+        }
+        if (appUser.isAccountLocked()) {
+            throw new LockedException("Account is locked");
         }
         String newAccessToken = jwtService.generateToken(appUser);
         RefreshToken newRefreshToken = refreshTokenService.generate(appUser);
