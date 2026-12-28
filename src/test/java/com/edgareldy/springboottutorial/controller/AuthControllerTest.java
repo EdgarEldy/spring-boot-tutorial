@@ -83,6 +83,20 @@ class AuthControllerTest {
     // AuthServiceImpl needs RefreshTokenService; mocked so the slice can construct.
     @MockitoBean
     private RefreshTokenService refreshTokenService;
+    @org.springframework.beans.factory.annotation.Value("${jwt.secret}")
+    private String jwtSecret;
+
+    // The resource server verifies the signature, so the header needs a real token.
+    private String signedToken() {
+        when(userDetailsService.loadUserByUsername("ada"))
+                .thenReturn(org.springframework.security.core.userdetails.User
+                        .withUsername("ada").password("hashed").roles("USER").build());
+        return io.jsonwebtoken.Jwts.builder()
+                .subject("ada")
+                .expiration(new java.util.Date(System.currentTimeMillis() + 60_000))
+                .signWith(io.jsonwebtoken.security.Keys.hmacShaKeyFor(jwtSecret.getBytes()))
+                .compact();
+    }
 
     @Test
     void _01_ShouldReturn201_WhenRegisterRequestValid() throws Exception {
@@ -169,13 +183,14 @@ class AuthControllerTest {
 
     @Test
     void _08_ShouldReturn200_WhenLogoutWithValidToken() throws Exception {
+        String token = signedToken();
+
         mockMvc.perform(post("/api/v1/auth/logout")
-                        .header("Authorization", "Bearer signed-token")
-                        .with(user("ada").roles("USER")))
+                        .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Logged out successfully"));
 
-        verify(authService).logout("signed-token");
+        verify(authService).logout(token);
     }
 
     @Test
@@ -254,10 +269,10 @@ class AuthControllerTest {
     @Test
     void _16_ShouldReturnClaims_WhenAuthenticatedWithValidToken() throws Exception {
         when(jwtService.extractAllClaims(anyString())).thenReturn(Map.of("sub", "ada", "token_type", "access"));
+        String token = signedToken();
 
         mockMvc.perform(get("/api/v1/auth/token-info")
-                        .header("Authorization", "Bearer fake-token")
-                        .with(user("ada").roles("USER")))
+                        .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.sub").value("ada"))
                 .andExpect(jsonPath("$.data.token_type").value("access"));

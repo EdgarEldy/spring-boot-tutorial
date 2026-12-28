@@ -195,4 +195,15 @@ class GlobalExceptionHandlerTest {
         when(request.getRequestURI()).thenReturn(uri);
         return request;
     }
+
+    @Test
+    void frameworkExceptionKeepsItsOwnStatus() {
+        org.springframework.mock.web.MockHttpServletRequest request =
+                new org.springframework.mock.web.MockHttpServletRequest("PATCH", "/api/v1/nothing");
+
+        var response = new GlobalExceptionHandler().handleGeneric(
+                new org.springframework.web.HttpRequestMethodNotSupportedException("PATCH"), request);
+
+        org.assertj.core.api.Assertions.assertThat(response.getStatusCode().value()).isEqualTo(405);
+    }
 }

@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -26,12 +27,18 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * downstream authorization checks see the caller as logged in. Runs once
  * per request, before Spring Security's own authorization filters.
  * <p>
+ * @deprecated kept for readers who do not know OAuth2 Resource Server yet. It is no
+ * longer the default: set {@code app.security.jwt-mode=filter} to use it. See
+ * {@link JwtResourceServerConfig} for the standard replacement.
+ * <p>
  * Created edgar.muhamyangabo on 7/8/26
  * Author : edgar.muhamyangabo
  * Date : 7/8/26
  * Project : spring-boot-tutorial
  */
+@Deprecated
 @Component
+@ConditionalOnProperty(name = "app.security.jwt-mode", havingValue = "filter")
 @RequiredArgsConstructor
 public class JwtAuthFilter extends OncePerRequestFilter {
 
