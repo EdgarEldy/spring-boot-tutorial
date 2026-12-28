@@ -136,7 +136,7 @@ class PasswordResetTokenServiceImplTest {
                 .expiryDate(Instant.now().plus(3, ChronoUnit.MINUTES))
                 .build();
         when(appUserRepository.findByEmailIgnoreCase("ada@example.com")).thenReturn(Optional.of(user));
-        when(passwordResetTokenRepository.findByUserAndToken(user, "123456")).thenReturn(Optional.of(token));
+        when(passwordResetTokenRepository.findByUser(user)).thenReturn(Optional.of(token));
 
         AppUser result = passwordResetTokenService.verifyOtp("ada@example.com", "123456");
 
@@ -147,7 +147,7 @@ class PasswordResetTokenServiceImplTest {
     @Test
     void _07_verifyOtp_ShouldThrow_WhenOtpIsNotFound() {
         when(appUserRepository.findByEmailIgnoreCase("ada@example.com")).thenReturn(Optional.of(user));
-        when(passwordResetTokenRepository.findByUserAndToken(user, "000000")).thenReturn(Optional.empty());
+        when(passwordResetTokenRepository.findByUser(user)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> passwordResetTokenService.verifyOtp("ada@example.com", "000000"))
                 .isInstanceOf(InvalidTokenException.class);
@@ -160,7 +160,7 @@ class PasswordResetTokenServiceImplTest {
                 .expiryDate(Instant.now().plus(1, ChronoUnit.HOURS))
                 .build();
         when(appUserRepository.findByEmailIgnoreCase("ada@example.com")).thenReturn(Optional.of(user));
-        when(passwordResetTokenRepository.findByUserAndToken(user, "123456")).thenReturn(Optional.of(token));
+        when(passwordResetTokenRepository.findByUser(user)).thenReturn(Optional.of(token));
 
         assertThatThrownBy(() -> passwordResetTokenService.verifyOtp("ada@example.com", "123456"))
                 .isInstanceOf(InvalidTokenException.class);
@@ -173,7 +173,7 @@ class PasswordResetTokenServiceImplTest {
                 .expiryDate(Instant.now().minus(10, ChronoUnit.MINUTES))
                 .build();
         when(appUserRepository.findByEmailIgnoreCase("ada@example.com")).thenReturn(Optional.of(user));
-        when(passwordResetTokenRepository.findByUserAndToken(user, "123456")).thenReturn(Optional.of(token));
+        when(passwordResetTokenRepository.findByUser(user)).thenReturn(Optional.of(token));
 
         assertThatThrownBy(() -> passwordResetTokenService.verifyOtp("ada@example.com", "123456"))
                 .isInstanceOf(InvalidTokenException.class);
@@ -186,6 +186,34 @@ class PasswordResetTokenServiceImplTest {
         assertThatThrownBy(() -> passwordResetTokenService.verifyOtp("unknown@example.com", "123456"))
                 .isInstanceOf(ResourceNotFoundException.class);
 
-        verify(passwordResetTokenRepository, never()).findByUserAndToken(any(), any());
+        verify(passwordResetTokenRepository, never()).findByUser(any());
+    }
+
+    @Test
+    void _11_validateAndConsume_ShouldRejectOtp_WhenPresentedWithoutEmail() {
+        PasswordResetToken token = PasswordResetToken.builder()
+                .id(1L).user(user).token("123456").type(PasswordResetTokenType.OTP)
+                .expiryDate(Instant.now().plus(3, ChronoUnit.MINUTES))
+                .build();
+        when(passwordResetTokenRepository.findByToken("123456")).thenReturn(Optional.of(token));
+
+        assertThatThrownBy(() -> passwordResetTokenService.validateAndConsume("123456"))
+                .isInstanceOf(InvalidTokenException.class);
+
+        verify(passwordResetTokenRepository, never()).delete(any());
+    }
+
+    @Test
+    void _12_validateAndConsumeOtp_ShouldConsumeCode_WhenEmailAndOtpMatch() {
+        PasswordResetToken token = PasswordResetToken.builder()
+                .id(1L).user(user).token("123456").type(PasswordResetTokenType.OTP)
+                .expiryDate(Instant.now().plus(3, ChronoUnit.MINUTES))
+                .build();
+        when(appUserRepository.findByEmailIgnoreCase("ada@example.com")).thenReturn(Optional.of(user));
+        when(passwordResetTokenRepository.findByUser(user)).thenReturn(Optional.of(token));
+
+        assertThat(passwordResetTokenService.validateAndConsumeOtp("ada@example.com", "123456")).isEqualTo(user);
+
+        verify(passwordResetTokenRepository).delete(token);
     }
 }
