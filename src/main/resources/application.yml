@@ -34,6 +34,9 @@ app:
 
   cache:
     type: ${APP_CACHE_TYPE:caffeine}
+  payment:
+    # Blank: no gateway is called and every payment is approved.
+    base-url: ${PAYMENT_BASE_URL:}
 
 jwt:
   secret: ${JWT_SECRET}
