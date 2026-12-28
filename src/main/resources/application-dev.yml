@@ -1,6 +1,13 @@
 spring:
+  security:
+    user:
+      # The OAuth2 Resource Server dependency turns off the default user: naming it
+      # brings back the generated password needed to read the actuator endpoints.
+      name: user
   docker:
     compose:
+      # Off by default: it would clash with a database already listening on 5432.
+      enabled: ${DOCKER_COMPOSE_ENABLED:false}
       file: compose.dev.yml
       lifecycle-management: start-only
   datasource:
