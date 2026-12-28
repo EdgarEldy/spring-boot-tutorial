@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -98,6 +99,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<ProblemDetail>> handleAuthentication(
             AuthenticationException ex, HttpServletRequest request) {
         return buildResponse(HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
+    }
+
+    // Two requests raced for a unique value: the loser is told, not given a 500.
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiResponse<ProblemDetail>> handleDataIntegrity(
+            DataIntegrityViolationException ex, HttpServletRequest request) {
+        return buildResponse(HttpStatus.CONFLICT, "The request conflicts with existing data", request);
     }
 
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
