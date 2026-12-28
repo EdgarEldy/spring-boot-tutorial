@@ -21,7 +21,8 @@ import org.springframework.stereotype.Component;
  * entirely outside the business logic it observes.
  * <p>
  * Sensitive values are redacted before logging: a record component named
- * "password"/"token"/"jwt"/"jti"/"secret" (case insensitive), a method
+ * "password"/"token"/"jwt"/"jti"/"secret"/"otp"/"activationCode" (case
+ * insensitive), a method
  * argument whose declared parameter name matches the same keywords (e.g.
  * {@code ActivationTokenServiceImpl.validate(String token)}), and the
  * return value of any {@code String}-returning method declared on a class
@@ -110,6 +111,7 @@ public class LoggingAspect {
         }
         String lower = name.toLowerCase(Locale.ROOT);
         return lower.contains("password") || lower.contains("token") || lower.contains("jwt")
-                || lower.contains("jti") || lower.contains("secret");
+                || lower.contains("jti") || lower.contains("secret")
+                || lower.contains("otp") || lower.contains("activationcode");
     }
 }

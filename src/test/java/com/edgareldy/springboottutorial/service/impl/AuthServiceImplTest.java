@@ -38,6 +38,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -180,6 +181,18 @@ class AuthServiceImplTest {
 
         assertThatThrownBy(() -> authService.me("unknown"))
                 .isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void _10_ShouldRefuseRefresh_WhenAccountIsDisabled() {
+        appUser.setEnabled(false);
+        when(refreshTokenService.validate("refresh-token"))
+                .thenReturn(RefreshToken.builder().user(appUser).token("refresh-token").build());
+
+        assertThatThrownBy(() -> authService.refresh("refresh-token"))
+                .isInstanceOf(DisabledException.class);
+
+        verify(jwtService, never()).generateToken(any());
     }
 
     @Test

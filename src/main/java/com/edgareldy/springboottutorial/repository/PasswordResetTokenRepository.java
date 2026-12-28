@@ -37,5 +37,12 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
 
     void deleteAllByExpiryDateBefore(Instant instant);
 
+    /**
+     * Loads the single pending code of a user, locked so that concurrent wrong
+     * guesses are counted one after the other.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<PasswordResetToken> findByUser(AppUser user);
+
     void deleteByUser(AppUser user);
 }

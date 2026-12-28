@@ -27,6 +27,7 @@ import com.edgareldy.springboottutorial.service.PasswordResetTokenService;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import com.edgareldy.springboottutorial.service.RefreshTokenService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -71,6 +72,8 @@ class UserServiceImplTest {
 
     @Mock
     private PasswordEncoder passwordEncoder;
+    @Mock
+    private RefreshTokenService refreshTokenService;
 
     @InjectMocks
     private UserServiceImpl userService;
@@ -337,6 +340,7 @@ class UserServiceImplTest {
 
         assertThat(appUser.getPassword()).isEqualTo("new-hashed");
         verify(appUserRepository).save(appUser);
+        verify(refreshTokenService).deleteByUser(appUser);
     }
 
     @Test

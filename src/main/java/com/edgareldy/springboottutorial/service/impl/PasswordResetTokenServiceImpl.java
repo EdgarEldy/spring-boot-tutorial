@@ -34,6 +34,7 @@ public class PasswordResetTokenServiceImpl implements PasswordResetTokenService 
     private static final Duration LINK_EXPIRATION = Duration.ofHours(1);
     private static final Duration OTP_EXPIRATION = Duration.ofMinutes(5);
     private static final int OTP_LENGTH = 6;
+    private static final int MAX_ATTEMPTS = 5;
 
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final AppUserRepository appUserRepository;
@@ -62,7 +63,10 @@ public class PasswordResetTokenServiceImpl implements PasswordResetTokenService 
     @Override
     @Transactional
     public AppUser validateAndConsume(String token) {
+        // An OTP is short enough to be guessed, so it is never accepted on its
+        // own: it must go through validateAndConsumeOtp with the owner's email.
         PasswordResetToken resetToken = passwordResetTokenRepository.findByToken(token)
+                .filter(found -> found.getType() == PasswordResetTokenType.LINK)
                 .orElseThrow(() -> new InvalidTokenException("Invalid password reset token"));
         passwordResetTokenRepository.delete(resetToken);
         if (resetToken.getExpiryDate().isBefore(Instant.now())) {
@@ -72,18 +76,41 @@ public class PasswordResetTokenServiceImpl implements PasswordResetTokenService 
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = InvalidTokenException.class)
     public AppUser verifyOtp(String email, String otp) {
+        return checkOtp(email, otp).getUser();
+    }
+
+    @Override
+    @Transactional(noRollbackFor = InvalidTokenException.class)
+    public AppUser validateAndConsumeOtp(String email, String otp) {
+        PasswordResetToken resetToken = checkOtp(email, otp);
+        passwordResetTokenRepository.delete(resetToken);
+        return resetToken.getUser();
+    }
+
+    private PasswordResetToken checkOtp(String email, String otp) {
         AppUser user = appUserRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found for email: " + email));
-        PasswordResetToken resetToken = passwordResetTokenRepository.findByUserAndToken(user, otp)
+        PasswordResetToken resetToken = passwordResetTokenRepository.findByUser(user)
+                .filter(found -> found.getType() == PasswordResetTokenType.OTP)
                 .orElseThrow(() -> new InvalidTokenException("Invalid OTP"));
-        if (resetToken.getType() != PasswordResetTokenType.OTP) {
-            throw new InvalidTokenException("Invalid OTP");
-        }
         if (resetToken.getExpiryDate().isBefore(Instant.now())) {
             throw new InvalidTokenException("OTP expired");
         }
-        return user;
+        if (!resetToken.getToken().equals(otp)) {
+            registerFailedAttempt(resetToken);
+            throw new InvalidTokenException("Invalid OTP");
+        }
+        return resetToken;
+    }
+
+    private void registerFailedAttempt(PasswordResetToken resetToken) {
+        resetToken.setAttempts(resetToken.getAttempts() + 1);
+        if (resetToken.getAttempts() >= MAX_ATTEMPTS) {
+            passwordResetTokenRepository.delete(resetToken);
+        } else {
+            passwordResetTokenRepository.save(resetToken);
+        }
     }
 }
