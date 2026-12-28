@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.actuate.observability.AutoConfigureObservability;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -30,6 +31,7 @@ import org.testcontainers.utility.DockerImageName;
  * Date : 12/28/26
  * Project : spring-boot-tutorial
  */
+@ActiveProfiles("test")
 @SpringBootTest(properties = "app.cache.type=redis")
 @AutoConfigureObservability(tracing = false)
 @Import(RedisCacheIntegrationTest.Containers.class)
