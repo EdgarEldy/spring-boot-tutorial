@@ -35,6 +35,7 @@ public class PasswordResetTokenServiceImpl implements PasswordResetTokenService 
     private static final Duration OTP_EXPIRATION = Duration.ofMinutes(5);
     private static final int OTP_LENGTH = 6;
     private static final int MAX_ATTEMPTS = 5;
+    private static final Duration OTP_COOLDOWN = Duration.ofMinutes(1);
 
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final AppUserRepository appUserRepository;
@@ -43,7 +44,7 @@ public class PasswordResetTokenServiceImpl implements PasswordResetTokenService 
     @Override
     @Transactional
     public String generate(AppUser user, PasswordResetTokenType type) {
-        passwordResetTokenRepository.deleteByUser(user);
+        passwordResetTokenRepository.deleteByUserAndType(user, type);
         String rawToken = type == PasswordResetTokenType.OTP
                 ? secureTokenGenerator.generateOtp(OTP_LENGTH)
                 : secureTokenGenerator.generate();
@@ -62,13 +63,24 @@ public class PasswordResetTokenServiceImpl implements PasswordResetTokenService 
 
     @Override
     @Transactional
+    public boolean canIssueOtp(AppUser user) {
+        Instant now = Instant.now();
+        return passwordResetTokenRepository.findByUserAndType(user, PasswordResetTokenType.OTP)
+                .map(pending -> pending.getExpiryDate().isBefore(now)
+                        || pending.getAttempts() < MAX_ATTEMPTS
+                        && pending.getCreatedAt().plus(OTP_COOLDOWN).isBefore(now))
+                .orElse(true);
+    }
+
+    @Override
+    @Transactional
     public AppUser validateAndConsume(String token) {
         // An OTP is short enough to be guessed, so it is never accepted on its
         // own: it must go through validateAndConsumeOtp with the owner's email.
         PasswordResetToken resetToken = passwordResetTokenRepository.findByToken(token)
                 .filter(found -> found.getType() == PasswordResetTokenType.LINK)
                 .orElseThrow(() -> new InvalidTokenException("Invalid password reset token"));
-        passwordResetTokenRepository.delete(resetToken);
+        passwordResetTokenRepository.deleteByUser(resetToken.getUser());
         if (resetToken.getExpiryDate().isBefore(Instant.now())) {
             throw new InvalidTokenException("Password reset token expired");
         }
@@ -85,18 +97,21 @@ public class PasswordResetTokenServiceImpl implements PasswordResetTokenService 
     @Transactional(noRollbackFor = InvalidTokenException.class)
     public AppUser validateAndConsumeOtp(String email, String otp) {
         PasswordResetToken resetToken = checkOtp(email, otp);
-        passwordResetTokenRepository.delete(resetToken);
+        passwordResetTokenRepository.deleteByUser(resetToken.getUser());
         return resetToken.getUser();
     }
 
     private PasswordResetToken checkOtp(String email, String otp) {
         AppUser user = appUserRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found for email: " + email));
-        PasswordResetToken resetToken = passwordResetTokenRepository.findByUser(user)
-                .filter(found -> found.getType() == PasswordResetTokenType.OTP)
+        PasswordResetToken resetToken = passwordResetTokenRepository
+                .findByUserAndType(user, PasswordResetTokenType.OTP)
                 .orElseThrow(() -> new InvalidTokenException("Invalid OTP"));
         if (resetToken.getExpiryDate().isBefore(Instant.now())) {
             throw new InvalidTokenException("OTP expired");
+        }
+        if (resetToken.getAttempts() >= MAX_ATTEMPTS) {
+            throw new InvalidTokenException("Invalid OTP");
         }
         if (!resetToken.getToken().equals(otp)) {
             registerFailedAttempt(resetToken);
@@ -106,11 +121,9 @@ public class PasswordResetTokenServiceImpl implements PasswordResetTokenService 
     }
 
     private void registerFailedAttempt(PasswordResetToken resetToken) {
+        // The row is kept once the limit is reached: deleting it would let the
+        // caller request a fresh code, and five fresh guesses, straight away.
         resetToken.setAttempts(resetToken.getAttempts() + 1);
-        if (resetToken.getAttempts() >= MAX_ATTEMPTS) {
-            passwordResetTokenRepository.delete(resetToken);
-        } else {
-            passwordResetTokenRepository.save(resetToken);
-        }
+        passwordResetTokenRepository.save(resetToken);
     }
 }
