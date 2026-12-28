@@ -5,6 +5,7 @@ import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.util.Date;
+import java.util.UUID;
 import java.util.Map;
 import javax.crypto.SecretKey;
 import org.springframework.stereotype.Component;
@@ -66,6 +67,8 @@ public class JwtService {
         Date expiresAt = new Date(now.getTime() + refreshExpirationMs);
         return Jwts.builder()
                 .subject(username)
+                // Two tokens issued within the same second would otherwise be identical.
+                .id(UUID.randomUUID().toString())
                 .claim(TOKEN_TYPE_CLAIM, REFRESH_TOKEN_TYPE)
                 .issuedAt(now)
                 .expiration(expiresAt)
