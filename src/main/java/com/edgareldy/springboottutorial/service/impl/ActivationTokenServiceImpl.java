@@ -33,6 +33,7 @@ public class ActivationTokenServiceImpl implements ActivationTokenService {
 
     private static final Duration EXPIRATION = Duration.ofMinutes(15);
     private static final int OTP_LENGTH = 6;
+    private static final int MAX_ATTEMPTS = 5;
 
     private final ActivationTokenRepository activationTokenRepository;
     private final AppUserRepository appUserRepository;
@@ -55,12 +56,16 @@ public class ActivationTokenServiceImpl implements ActivationTokenService {
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = InvalidTokenException.class)
     public AppUser validate(String email, String otp) {
         AppUser user = appUserRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found for email: " + email));
-        ActivationToken activationToken = activationTokenRepository.findByUserAndToken(user, otp)
+        ActivationToken activationToken = activationTokenRepository.findByUser(user)
                 .orElseThrow(() -> new InvalidTokenException("Invalid activation code"));
+        if (!activationToken.getToken().equals(otp)) {
+            registerFailedAttempt(activationToken);
+            throw new InvalidTokenException("Invalid activation code");
+        }
         if (activationToken.getValidatedAt() != null) {
             throw new InvalidTokenException("Activation code already used");
         }
@@ -71,5 +76,14 @@ public class ActivationTokenServiceImpl implements ActivationTokenService {
         activationToken.setValidatedAt(Instant.now());
         activationTokenRepository.save(activationToken);
         return user;
+    }
+
+    private void registerFailedAttempt(ActivationToken activationToken) {
+        activationToken.setAttempts(activationToken.getAttempts() + 1);
+        if (activationToken.getAttempts() >= MAX_ATTEMPTS) {
+            activationTokenRepository.delete(activationToken);
+        } else {
+            activationTokenRepository.save(activationToken);
+        }
     }
 }
