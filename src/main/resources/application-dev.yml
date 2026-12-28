@@ -6,8 +6,6 @@ spring:
       name: user
   docker:
     compose:
-      # Off by default: it would clash with a database already listening on 5432.
-      enabled: ${DOCKER_COMPOSE_ENABLED:false}
       file: compose.dev.yml
       lifecycle-management: start-only
   datasource:
