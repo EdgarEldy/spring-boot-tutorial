@@ -70,6 +70,9 @@ class OrderServiceImplTest {
     @Mock private CartRepository cartRepository;
     @Mock private CartItemRepository cartItemRepository;
 
+    @Mock
+    private com.edgareldy.springboottutorial.service.PaymentService paymentService;
+
     @InjectMocks
     private OrderServiceImpl orderService;
 
@@ -321,7 +324,7 @@ class OrderServiceImplTest {
         when(orderRepository.save(any(Order.class))).thenReturn(savedOrder);
         when(orderMapper.toResponse(savedOrder)).thenReturn(expectedResponse);
 
-        OrderResponse result = orderService.checkout("alice");
+        OrderResponse result = orderService.checkout("alice", null);
 
         assertThat(result).isEqualTo(expectedResponse);
 
@@ -342,7 +345,7 @@ class OrderServiceImplTest {
         when(appUserRepository.findByUsername("alice")).thenReturn(Optional.of(user));
         when(cartRepository.findByUserId(10L)).thenReturn(Optional.of(emptyCart));
 
-        assertThatThrownBy(() -> orderService.checkout("alice"))
+        assertThatThrownBy(() -> orderService.checkout("alice", null))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessageContaining("empty");
 
@@ -361,7 +364,7 @@ class OrderServiceImplTest {
         when(cartRepository.findByUserId(10L)).thenReturn(Optional.of(cart));
         when(productRepository.findByIdWithCategory(1L)).thenReturn(Optional.of(inactive));
 
-        assertThatThrownBy(() -> orderService.checkout("alice"))
+        assertThatThrownBy(() -> orderService.checkout("alice", null))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessageContaining("not active");
 
@@ -374,7 +377,7 @@ class OrderServiceImplTest {
         when(appUserRepository.findByUsername("alice")).thenReturn(Optional.of(user));
         when(cartRepository.findByUserId(10L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> orderService.checkout("alice"))
+        assertThatThrownBy(() -> orderService.checkout("alice", null))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Cart not found");
 
@@ -385,7 +388,7 @@ class OrderServiceImplTest {
     void _checkout_05_ShouldThrow404_WhenUserNotFound() {
         when(appUserRepository.findByUsername("unknown")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> orderService.checkout("unknown"))
+        assertThatThrownBy(() -> orderService.checkout("unknown", null))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("User not found");
 
@@ -417,7 +420,7 @@ class OrderServiceImplTest {
         when(orderRepository.save(any(Order.class))).thenReturn(savedOrder);
         when(orderMapper.toResponse(savedOrder)).thenReturn(null);
 
-        orderService.checkout("alice");
+        orderService.checkout("alice", null);
 
         ArgumentCaptor<Order> captor = ArgumentCaptor.forClass(Order.class);
         verify(orderRepository).save(captor.capture());
@@ -438,10 +441,24 @@ class OrderServiceImplTest {
         when(productRepository.findByIdWithCategory(1L)).thenReturn(Optional.of(p));
         when(productRepository.decreaseStockIfAvailable(1L, 3)).thenReturn(0);
 
-        assertThatThrownBy(() -> orderService.checkout("alice"))
+        assertThatThrownBy(() -> orderService.checkout("alice", null))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessageContaining("out of stock");
 
         verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    void _checkout_09_ShouldReturnTheExistingOrder_WhenTheKeyWasAlreadyUsed() {
+        AppUser user = AppUser.builder().id(7L).username("alice").build();
+        Order existing = Order.builder().id(3L).build();
+        org.mockito.Mockito.when(appUserRepository.findByUsername("alice")).thenReturn(java.util.Optional.of(user));
+        org.mockito.Mockito.when(orderRepository.findByUserIdAndIdempotencyKey(7L, "key-1"))
+                .thenReturn(java.util.Optional.of(existing));
+
+        orderService.checkout("alice", "key-1");
+
+        org.mockito.Mockito.verify(orderMapper).toResponse(existing);
+        org.mockito.Mockito.verifyNoInteractions(cartRepository, paymentService);
     }
 }
