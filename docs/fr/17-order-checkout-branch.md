@@ -79,3 +79,13 @@ corrigé dans `feature/integration`.
 | `src/main/java/.../service/impl/OrderServiceImpl.java` | Implémentation checkout atomique |
 | `src/main/java/.../controller/OrderController.java` | Remplace create par checkout |
 | `src/main/resources/db/migration/V18__add_user_id_to_orders.sql` | FK user nullable |
+
+---
+
+## Ajouts ultérieurs : idempotence et paiement
+
+- Envoyez un en-tête `Idempotency-Key` avec la commande : un rejeu avec la même clé renvoie la première commande.
+  La clé est enregistrée sur la commande (`V23`), unique par utilisateur.
+- `checkout(username, idempotencyKey)` débite ensuite via `PaymentService`. Avec `PAYMENT_BASE_URL`,
+  `PaymentGatewayClient` (`@HttpExchange` sur `RestClient`) appelle la passerelle : refus 422, injoignable 503,
+  et rien n'est commandé. `PaymentServiceImplTest` simule la passerelle avec WireMock.

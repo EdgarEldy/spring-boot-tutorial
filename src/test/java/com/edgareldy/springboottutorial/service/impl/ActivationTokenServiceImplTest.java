@@ -81,7 +81,7 @@ class ActivationTokenServiceImplTest {
                 .createdAt(Instant.now()).expiresAt(Instant.now().plus(10, ChronoUnit.MINUTES))
                 .build();
         when(appUserRepository.findByEmailIgnoreCase("ada@example.com")).thenReturn(Optional.of(user));
-        when(activationTokenRepository.findByUserAndToken(user, "123456")).thenReturn(Optional.of(activationToken));
+        when(activationTokenRepository.findByUser(user)).thenReturn(Optional.of(activationToken));
 
         AppUser result = activationTokenService.validate("ada@example.com", "123456");
 
@@ -93,7 +93,7 @@ class ActivationTokenServiceImplTest {
     @Test
     void _03_ShouldThrowException_WhenOtpIsNotFound() {
         when(appUserRepository.findByEmailIgnoreCase("ada@example.com")).thenReturn(Optional.of(user));
-        when(activationTokenRepository.findByUserAndToken(user, "000000")).thenReturn(Optional.empty());
+        when(activationTokenRepository.findByUser(user)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> activationTokenService.validate("ada@example.com", "000000"))
                 .isInstanceOf(InvalidTokenException.class);
@@ -107,7 +107,7 @@ class ActivationTokenServiceImplTest {
                 .validatedAt(Instant.now())
                 .build();
         when(appUserRepository.findByEmailIgnoreCase("ada@example.com")).thenReturn(Optional.of(user));
-        when(activationTokenRepository.findByUserAndToken(user, "123456")).thenReturn(Optional.of(activationToken));
+        when(activationTokenRepository.findByUser(user)).thenReturn(Optional.of(activationToken));
 
         assertThatThrownBy(() -> activationTokenService.validate("ada@example.com", "123456"))
                 .isInstanceOf(InvalidTokenException.class);
@@ -123,7 +123,7 @@ class ActivationTokenServiceImplTest {
                 .expiresAt(Instant.now().minus(10, ChronoUnit.MINUTES))
                 .build();
         when(appUserRepository.findByEmailIgnoreCase("ada@example.com")).thenReturn(Optional.of(user));
-        when(activationTokenRepository.findByUserAndToken(user, "123456")).thenReturn(Optional.of(activationToken));
+        when(activationTokenRepository.findByUser(user)).thenReturn(Optional.of(activationToken));
 
         assertThatThrownBy(() -> activationTokenService.validate("ada@example.com", "123456"))
                 .isInstanceOf(TokenExpiredException.class);
@@ -136,6 +136,21 @@ class ActivationTokenServiceImplTest {
         assertThatThrownBy(() -> activationTokenService.validate("unknown@example.com", "123456"))
                 .isInstanceOf(ResourceNotFoundException.class);
 
-        verify(activationTokenRepository, never()).findByUserAndToken(any(), any());
+        verify(activationTokenRepository, never()).findByUser(any());
+    }
+
+    @Test
+    void _07_ShouldRevokeCode_WhenFifthGuessIsWrong() {
+        ActivationToken activationToken = ActivationToken.builder()
+                .id(1L).user(user).token("123456").attempts(4)
+                .createdAt(Instant.now()).expiresAt(Instant.now().plus(10, ChronoUnit.MINUTES))
+                .build();
+        when(appUserRepository.findByEmailIgnoreCase("ada@example.com")).thenReturn(Optional.of(user));
+        when(activationTokenRepository.findByUser(user)).thenReturn(Optional.of(activationToken));
+
+        assertThatThrownBy(() -> activationTokenService.validate("ada@example.com", "000000"))
+                .isInstanceOf(InvalidTokenException.class);
+
+        verify(activationTokenRepository).delete(activationToken);
     }
 }

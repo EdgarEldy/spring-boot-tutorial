@@ -1,6 +1,7 @@
 package com.edgareldy.springboottutorial.repository;
 
 import com.edgareldy.springboottutorial.entity.token.PasswordResetToken;
+import com.edgareldy.springboottutorial.entity.token.PasswordResetTokenType;
 import com.edgareldy.springboottutorial.entity.user.AppUser;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
@@ -26,16 +27,16 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<PasswordResetToken> findByToken(String token);
 
-    /**
-     * Looks up a password-reset token by both owner and token value. Used by
-     * the OTP verify step to scope the lookup to a specific user, preventing
-     * two users who happen to share the same 6-digit OTP from verifying each
-     * other's reset request.
-     */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<PasswordResetToken> findByUserAndToken(AppUser user, String token);
-
     void deleteAllByExpiryDateBefore(Instant instant);
 
+    /**
+     * Loads the pending token of one type for a user, locked so that concurrent
+     * wrong guesses are counted one after the other.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<PasswordResetToken> findByUserAndType(AppUser user, PasswordResetTokenType type);
+
     void deleteByUser(AppUser user);
+
+    void deleteByUserAndType(AppUser user, PasswordResetTokenType type);
 }

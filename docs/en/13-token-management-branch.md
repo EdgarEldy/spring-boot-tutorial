@@ -144,3 +144,13 @@ A new `reset_password_otp.html` template displays the OTP code for mobile users.
 | `src/main/resources/db/migration/V5__add_token_tables.sql` | Token tables |
 | `src/main/resources/db/migration/V6__add_refresh_tokens.sql` | Refresh token table |
 | `src/main/resources/db/migration/V19__add_password_reset_token_type.sql` | OTP type column |
+
+---
+
+## Added later: attempt limits and retry
+
+- A code is revoked or blocked after 5 wrong guesses, and a new OTP can only be requested once a minute.
+- A mobile OTP is only accepted with the e-mail, on `POST /api/v1/password-reset/confirm-otp`;
+  `/confirm` is reserved for the web link.
+- `EmailServiceImpl` retries a failed send with Spring Retry (`app.mail.retry.max-attempts`, `delay-ms`).
+- Every refresh token carries a unique id, so two tokens issued in the same second differ.

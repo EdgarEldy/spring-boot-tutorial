@@ -126,3 +126,16 @@ with a genuine token.
 | `src/test/java/.../security/AuthDtoMaskingTest.java` | Verifies toString() masking |
 | `src/test/java/.../security/SecurityAuthorizationTest.java` | End-to-end JWT test |
 | `src/main/resources/db/migration/V2__init_users_and_roles.sql` | Users and roles schema |
+
+---
+
+## Added later: OAuth2 Resource Server and rate limiting
+
+Bearer tokens are now verified by Spring Security's Resource Server (`JwtResourceServerConfig`, which also
+refuses refresh tokens and logged out tokens). `UserDetailsJwtConverter` loads the account, so disabled and
+locked users are refused at once. An invalid token gets 401 even on a public route.
+
+`JwtAuthFilter`, described above, is kept and `@Deprecated`: set `app.security.jwt-mode=filter` to use it.
+
+Login, registration and password reset routes allow 10 calls per minute and per client (`app.rate-limit.*`),
+then answer 429 with a `Retry-After` header.

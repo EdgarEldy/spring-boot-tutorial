@@ -132,4 +132,15 @@ class PasswordResetControllerTest {
                                 new ResetPasswordRequest("Password1@", "Password1@"))))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void _20_confirmOtp_ShouldResetWithEmailAndCode() throws Exception {
+        mockMvc.perform(post("/api/v1/password-reset/confirm-otp")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"ada@example.com\",\"otp\":\"654321\","
+                                + "\"new_password\":\"Password1@\",\"confirm_password\":\"Password1@\"}"))
+                .andExpect(status().isOk());
+
+        verify(userService).resetPasswordWithOtp("ada@example.com", "654321", "Password1@");
+    }
 }

@@ -175,3 +175,15 @@ pull request ciblant ces branches : `mvn clean test` avec Testcontainers.
 | `.env.example` | Modèle de variables d'environnement |
 | `.github/workflows/ci.yml` | Pipeline GitHub Actions |
 | `pom.xml` (`jacoco-maven-plugin`) | Instrumentation de couverture et rapport HTML |
+
+---
+
+## Ajouts ultérieurs : exploitation et résilience
+
+| Concept | Où | Comment essayer |
+|---|---|---|
+| Cache Redis | `CacheConfig` | `APP_CACHE_TYPE=redis` (Caffeine reste le défaut) |
+| Métriques Prometheus et traces | `application.yml`, `application-dev.yml` | `GET /actuator/prometheus`, identifiants de trace dans les logs |
+| Support Docker Compose | `compose.dev.yml` | `DOCKER_COMPOSE_ENABLED=true` avec le profil dev |
+| Statuts d'erreur corrects | `GlobalExceptionHandler` | route inconnue 404, mauvaise méthode 405, corps illisible 400 |
+| Pas de données personnelles dans les logs | `LoggingAspect` | e-mail, téléphone et adresse sont masqués |

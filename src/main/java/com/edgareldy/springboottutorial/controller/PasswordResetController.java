@@ -1,6 +1,7 @@
 package com.edgareldy.springboottutorial.controller;
 
 import com.edgareldy.springboottutorial.dto.auth.ForgotPasswordRequest;
+import com.edgareldy.springboottutorial.dto.auth.ResetPasswordOtpRequest;
 import com.edgareldy.springboottutorial.dto.auth.ResetPasswordRequest;
 import com.edgareldy.springboottutorial.dto.auth.VerifyOtpRequest;
 import com.edgareldy.springboottutorial.dto.common.ApiResponse;
@@ -21,7 +22,8 @@ import org.springframework.web.bind.annotation.RestController;
  * REST controller for the two password-reset flows: web (UUID link, 1-hour TTL)
  * and mobile (6-digit OTP, 5-minute TTL). The mobile flow has a dedicated
  * verify-otp step so the client can confirm the code before displaying the
- * new-password screen; the same OTP is then submitted to /confirm.
+ * new-password screen; the same OTP is then submitted with the email to
+ * /confirm-otp. The /confirm endpoint only takes the web link token.
  * <p>
  * Created edgar.muhamyangabo on 11/21/26
  * Author : edgar.muhamyangabo
@@ -74,7 +76,7 @@ public class PasswordResetController {
         return ResponseEntity.ok(ApiResponse.success(null, "OTP is valid"));
     }
 
-    @Operation(summary = "Confirm password reset with a valid token or OTP")
+    @Operation(summary = "Confirm a web password reset with the link token")
     @ApiResponses({
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Password reset successfully"),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid or expired token, or validation error"),
@@ -85,6 +87,19 @@ public class PasswordResetController {
             @RequestParam String token,
             @Valid @RequestBody ResetPasswordRequest request) {
         userService.resetPassword(token, request.newPassword());
+        return ResponseEntity.ok(ApiResponse.success(null, "Password reset successfully"));
+    }
+
+    @Operation(summary = "Confirm a mobile password reset with email and OTP")
+    @ApiResponses({
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "Password reset successfully"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400", description = "Invalid or expired OTP, or validation error"),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", description = "User not found")
+    })
+    @PostMapping("/confirm-otp")
+    public ResponseEntity<ApiResponse<Void>> confirmOtp(
+            @Valid @RequestBody ResetPasswordOtpRequest request) {
+        userService.resetPasswordWithOtp(request.email(), request.otp(), request.newPassword());
         return ResponseEntity.ok(ApiResponse.success(null, "Password reset successfully"));
     }
 }

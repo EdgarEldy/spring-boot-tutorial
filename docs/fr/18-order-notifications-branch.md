@@ -86,3 +86,12 @@ est stubbé uniquement dans les méthodes de test qui l'invoquent réellement, p
 | `src/main/java/.../service/impl/OrderEmailServiceImpl.java` | Async, email texte brut, exception avalée |
 | `src/main/java/.../event/OrderCreatedEventListener.java` | Recharge la commande, dispatche les emails |
 | `src/main/java/.../repository/OrderRepository.java` | Ajoute findByIdWithItemsAndUser |
+
+---
+
+## Ajouts ultérieurs : Spring Modulith
+
+`OrderNotificationListener` remplace l'écouteur ci-dessus avec `@ApplicationModuleListener`. L'événement est
+conservé dans `event_publication` (`V22`) jusqu'au retour de l'écouteur, et redélivré au démarrage sinon.
+Les e-mails restent envoyés de façon asynchrone, au mieux. L'ancien `OrderCreatedEventListener` est
+`@Deprecated` : `app.notifications.listener=classic` le sélectionne.
