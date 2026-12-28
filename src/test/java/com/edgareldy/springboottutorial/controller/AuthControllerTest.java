@@ -66,6 +66,9 @@ class AuthControllerTest {
     @MockitoBean
     private UserDetailsService userDetailsService;
 
+    @org.springframework.beans.factory.annotation.Value("${jwt.secret}")
+    private String jwtSecret;
+
     @Test
     void _01_ShouldReturn201_WhenRegisterRequestValid() throws Exception {
         UserResponse response = new UserResponse(1L, "Ada", "Lovelace", "ada", "ada@example.com", Role.USER);
@@ -151,10 +154,18 @@ class AuthControllerTest {
     @Test
     void _09_ShouldReturnClaims_WhenAuthenticatedWithValidToken() throws Exception {
         when(jwtService.extractAllClaims(anyString())).thenReturn(Map.of("sub", "ada", "token_type", "access"));
+        when(userDetailsService.loadUserByUsername("ada"))
+                .thenReturn(org.springframework.security.core.userdetails.User
+                        .withUsername("ada").password("hashed").roles("USER").build());
+        // The resource server verifies the signature, so the header needs a real token.
+        String token = io.jsonwebtoken.Jwts.builder()
+                .subject("ada")
+                .expiration(new java.util.Date(System.currentTimeMillis() + 60_000))
+                .signWith(io.jsonwebtoken.security.Keys.hmacShaKeyFor(jwtSecret.getBytes()))
+                .compact();
 
         mockMvc.perform(get("/api/v1/auth/token-info")
-                        .header("Authorization", "Bearer fake-token")
-                        .with(user("ada").roles("USER")))
+                        .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.sub").value("ada"))
                 .andExpect(jsonPath("$.data.token_type").value("access"));

@@ -26,8 +26,14 @@ services:
       DB_USERNAME: ${DB_USERNAME:-spring_boot_tutorial}
       DB_PASSWORD: ${DB_PASSWORD:-spring_boot_tutorial}
       JWT_SECRET: ${JWT_SECRET:-docker-compose-demo-jwt-secret-please-override-in-real-prod-987654321}
+      APP_CACHE_TYPE: ${APP_CACHE_TYPE:-caffeine}
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_HEALTH_ENABLED: ${REDIS_HEALTH_ENABLED:-false}
     ports:
       - "8080:8080"
+
+  redis:
+    image: redis:7-alpine
 
   mailhog:
     image: mailhog/mailhog
