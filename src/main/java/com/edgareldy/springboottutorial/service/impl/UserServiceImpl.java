@@ -11,6 +11,8 @@ import com.edgareldy.springboottutorial.entity.token.PasswordResetTokenType;
 import com.edgareldy.springboottutorial.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import com.edgareldy.springboottutorial.exception.InvalidTokenException;
+import com.edgareldy.springboottutorial.service.RefreshTokenService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,9 +36,10 @@ public class UserServiceImpl implements UserService {
     private final PasswordResetTokenService passwordResetTokenService;
     private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenService refreshTokenService;
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = InvalidTokenException.class)
     public UserResponse activate(String email, String otp) {
         AppUser user = activationTokenService.validate(email, otp);
         user.setEnabled(true);
@@ -58,5 +61,7 @@ public class UserServiceImpl implements UserService {
         AppUser user = passwordResetTokenService.validateAndConsume(token);
         user.setPassword(passwordEncoder.encode(newPassword));
         appUserRepository.save(user);
+        // Sessions opened with the old password must not outlive it.
+        refreshTokenService.deleteByUser(user);
     }
 }
