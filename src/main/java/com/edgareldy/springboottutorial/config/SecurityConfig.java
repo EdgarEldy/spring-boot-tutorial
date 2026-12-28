@@ -28,8 +28,10 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 /**
  * Wires Spring Security into a stateless, JWT-based API: no session, no
@@ -49,6 +51,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @Import({JwtResourceServerConfig.class, UserDetailsJwtConverter.class})
 @RequiredArgsConstructor
 public class SecurityConfig {
+
+    private static final String REFRESH_PATH = "/api/v1/auth/refresh-token";
 
     private final ObjectProvider<JwtAuthFilter> jwtAuthFilter;
     private final ObjectProvider<JwtDecoder> jwtDecoder;
@@ -118,7 +122,13 @@ public class SecurityConfig {
         if (legacyFilter != null) {
             http.addFilterBefore(legacyFilter, UsernamePasswordAuthenticationFilter.class);
         } else {
+            DefaultBearerTokenResolver headerResolver = new DefaultBearerTokenResolver();
             http.oauth2ResourceServer(resourceServer -> resourceServer
+                    // This route carries a refresh token in the header: AuthService checks it,
+                    // the resource server must not try to authenticate with it.
+                    .bearerTokenResolver(request -> REFRESH_PATH.equals(
+                            UrlPathHelper.defaultInstance.getPathWithinApplication(request))
+                            ? null : headerResolver.resolve(request))
                     .authenticationEntryPoint(authenticationEntryPoint)
                     .accessDeniedHandler(accessDeniedHandler)
                     .jwt(jwt -> jwt
