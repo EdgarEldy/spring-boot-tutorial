@@ -45,4 +45,6 @@ public interface UserService {
     void verifyPasswordResetOtp(String email, String otp);
 
     void resetPassword(String token, String newPassword);
+
+    void resetPasswordWithOtp(String email, String otp, String newPassword);
 }

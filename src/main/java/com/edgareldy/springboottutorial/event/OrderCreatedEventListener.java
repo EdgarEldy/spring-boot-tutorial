@@ -8,6 +8,7 @@ import com.edgareldy.springboottutorial.service.OrderEmailService;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -25,13 +26,17 @@ import org.springframework.transaction.event.TransactionalEventListener;
  * fetched) rather than relying on the event payload, because the original
  * transaction has already closed by the time this method runs and passing
  * managed entities across transaction boundaries is unreliable.
+ * @deprecated no longer the default: {@link OrderNotificationListener} expresses the same
+ * thing with Spring Modulith. Set {@code app.notifications.listener=classic} to use this one.
  * <p>
  * Created edgar.muhamyangabo on 7/8/26
  * Author : edgar.muhamyangabo
  * Date : 7/8/26
  * Project : spring-boot-tutorial
  */
+@Deprecated
 @Component
+@ConditionalOnProperty(name = "app.notifications.listener", havingValue = "classic")
 @RequiredArgsConstructor
 public class OrderCreatedEventListener {
 

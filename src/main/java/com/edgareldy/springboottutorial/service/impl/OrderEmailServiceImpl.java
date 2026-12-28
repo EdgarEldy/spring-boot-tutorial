@@ -104,9 +104,9 @@ public class OrderEmailServiceImpl implements OrderEmailService {
             helper.setSubject(subject);
             helper.setText(html, true);
             mailSender.send(mimeMessage);
-            log.info("Sent email to {} with subject '{}'", to, subject);
+            log.info("Sent email with subject '{}'", subject);
         } catch (MessagingException | MailException e) {
-            log.error("Failed to send email to {} - {}", to, e.getMessage());
+            log.error("Failed to send email with subject '{}': {}", subject, e.getClass().getSimpleName());
         }
     }
 }

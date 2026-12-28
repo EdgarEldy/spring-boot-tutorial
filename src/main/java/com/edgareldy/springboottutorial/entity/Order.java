@@ -62,6 +62,9 @@ public class Order {
     @JoinColumn(name = "product_id")
     private Product product;
 
+    @Column(name = "idempotency_key", length = 100)
+    private String idempotencyKey;
+
     @Column(nullable = false)
     private int quantity;
 
