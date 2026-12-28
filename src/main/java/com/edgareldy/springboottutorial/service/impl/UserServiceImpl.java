@@ -161,6 +161,10 @@ public class UserServiceImpl implements UserService {
             if (!user.isEnabled() || user.isAccountLocked()) {
                 return;
             }
+            // Same silent answer when throttled, so the response reveals nothing.
+            if (!passwordResetTokenService.canIssueOtp(user)) {
+                return;
+            }
             String otp = passwordResetTokenService.generate(user, PasswordResetTokenType.OTP);
             emailService.sendPasswordResetOtpEmail(user, otp);
         });
@@ -178,6 +182,15 @@ public class UserServiceImpl implements UserService {
         user.setPassword(passwordEncoder.encode(newPassword));
         appUserRepository.save(user);
         // Sessions opened with the old password must not outlive it.
+        refreshTokenService.deleteByUser(user);
+    }
+
+    @Override
+    @Transactional(noRollbackFor = InvalidTokenException.class)
+    public void resetPasswordWithOtp(String email, String otp, String newPassword) {
+        AppUser user = passwordResetTokenService.validateAndConsumeOtp(email, otp);
+        user.setPassword(passwordEncoder.encode(newPassword));
+        appUserRepository.save(user);
         refreshTokenService.deleteByUser(user);
     }
 
