@@ -1,0 +1,20 @@
+# Backing services only, started automatically by spring-boot-docker-compose
+# when the application runs with the dev profile. docker-compose.yml also builds the app.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: spring_boot_db
+      POSTGRES_USER: spring_boot_db
+      POSTGRES_PASSWORD: "123456"
+    ports:
+      - "5432:5432"
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+  mailhog:
+    image: mailhog/mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"
