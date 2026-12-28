@@ -12,6 +12,7 @@ import com.edgareldy.springboottutorial.service.OrderService;
 import com.edgareldy.springboottutorial.service.ProductService;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -26,6 +27,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * Date : 12/28/26
  * Project : spring-boot-tutorial
  */
+@ActiveProfiles("test")
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class OrderEventPublicationTest {
