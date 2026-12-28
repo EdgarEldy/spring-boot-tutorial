@@ -54,6 +54,12 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         String token = authHeader.substring(BEARER_PREFIX.length());
         try {
+            // A refresh token is signed with the same key and lives much longer:
+            // it is only meant to be exchanged, never to authenticate a request.
+            if (jwtService.isRefreshToken(token)) {
+                filterChain.doFilter(request, response);
+                return;
+            }
             String jti = jwtService.extractJti(token);
             if (blacklistedTokenService.isBlacklisted(jti)) {
                 filterChain.doFilter(request, response);

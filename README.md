@@ -666,7 +666,8 @@ Includes `Category` and `Product`, given their direct link in the model.
 | Resource | GET | POST/PUT/DELETE |
 |---|---|---|
 | categories, products | Public | ADMIN |
-| customers, orders | Authenticated | ADMIN |
+| customers | ADMIN | ADMIN |
+| orders | Authenticated | ADMIN |
 
 ### Tasks
 
