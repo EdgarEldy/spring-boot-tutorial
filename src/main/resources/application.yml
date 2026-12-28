@@ -16,6 +16,10 @@ spring:
     # DevTools turns this on, which would write business messages (and the personal
     # data they quote) to the log a second time, unmasked.
     log-resolved-exception: false
+  modulith:
+    events:
+      # An event whose listener never returned is delivered again at startup.
+      republish-outstanding-events-on-restart: true
   jackson:
     serialization:
       write-dates-as-timestamps: false
