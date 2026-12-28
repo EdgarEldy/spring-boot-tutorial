@@ -949,5 +949,5 @@ Final integration branch: merges `feature/product-images` into the main chain an
 ## Cache store, observability and Docker Compose support
 
 - `APP_CACHE_TYPE=redis` moves the `@Cacheable` caches to Redis without touching the services.
-- With the dev profile, `spring-boot-docker-compose` starts `compose.dev.yml` (PostgreSQL, Redis, MailHog).
+- With the dev profile and `DOCKER_COMPOSE_ENABLED=true`, `spring-boot-docker-compose` starts `compose.dev.yml` (PostgreSQL, Redis, MailHog).
 - Metrics are exposed in Prometheus format on `/actuator/prometheus` (dev profile), and every log line carries a trace id.
