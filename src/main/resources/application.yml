@@ -7,6 +7,11 @@ spring:
       port: ${REDIS_PORT:6379}
       repositories:
         enabled: false
+  docker:
+    compose:
+      # Off in every profile unless asked for: Spring Boot would otherwise pick up
+      # docker-compose.yml on any run from the project folder.
+      enabled: ${DOCKER_COMPOSE_ENABLED:false}
   jackson:
     serialization:
       write-dates-as-timestamps: false

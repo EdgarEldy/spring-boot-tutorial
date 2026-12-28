@@ -8,13 +8,13 @@ services:
       POSTGRES_USER: spring_boot_db
       POSTGRES_PASSWORD: "123456"
     ports:
-      - "5432:5432"
+      - "${DEV_DB_PORT:-5432}:5432"
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "${DEV_REDIS_PORT:-6379}:6379"
   mailhog:
     image: mailhog/mailhog
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "${DEV_SMTP_PORT:-1025}:1025"
+      - "${DEV_MAILHOG_PORT:-8025}:8025"
