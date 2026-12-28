@@ -2,6 +2,11 @@ jwt:
   secret: dev-only-jwt-secret-please-override-in-production-0123456789abcdef
 
 spring:
+  security:
+    user:
+      # The OAuth2 Resource Server dependency turns off the default user: naming it
+      # brings back the generated password needed to read the actuator endpoints.
+      name: user
   docker:
     compose:
       file: compose.dev.yml
