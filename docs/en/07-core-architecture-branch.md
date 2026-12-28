@@ -172,3 +172,15 @@ request targeting those branches: `mvn clean test` with Testcontainers.
 | `.env.example` | Environment variable template |
 | `.github/workflows/ci.yml` | GitHub Actions pipeline |
 | `pom.xml` (`jacoco-maven-plugin`) | Coverage instrumentation and HTML report |
+
+---
+
+## Added later: operations and resilience
+
+| Concept | Where | How to try it |
+|---|---|---|
+| Redis cache | `CacheConfig` | `APP_CACHE_TYPE=redis` (Caffeine stays the default) |
+| Prometheus metrics and tracing | `application.yml`, `application-dev.yml` | `GET /actuator/prometheus`, trace ids in the logs |
+| Docker Compose support | `compose.dev.yml` | `DOCKER_COMPOSE_ENABLED=true` with the dev profile |
+| Proper error statuses | `GlobalExceptionHandler` | unknown route 404, wrong method 405, malformed body 400 |
+| No personal data in logs | `LoggingAspect` | e-mail, telephone and address are masked |

@@ -145,3 +145,13 @@ Un nouveau template `reset_password_otp.html` affiche le code OTP pour les utili
 | `src/main/resources/db/migration/V5__add_token_tables.sql` | Tables de tokens |
 | `src/main/resources/db/migration/V6__add_refresh_tokens.sql` | Table refresh token |
 | `src/main/resources/db/migration/V19__add_password_reset_token_type.sql` | Colonne type OTP |
+
+---
+
+## Ajouts ultérieurs : limite d'essais et nouvelle tentative
+
+- Un code est révoqué ou bloqué après 5 essais faux, et un nouvel OTP n'est demandable qu'une fois par minute.
+- Un OTP mobile n'est accepté qu'avec l'e-mail, sur `POST /api/v1/password-reset/confirm-otp` ;
+  `/confirm` est réservé au lien web.
+- `EmailServiceImpl` retente un envoi échoué avec Spring Retry (`app.mail.retry.max-attempts`, `delay-ms`).
+- Chaque refresh token porte un identifiant unique : deux jetons émis dans la même seconde diffèrent.

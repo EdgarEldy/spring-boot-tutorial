@@ -8,8 +8,11 @@ import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.retry.annotation.Backoff;
+import org.springframework.retry.annotation.Retryable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.context.Context;
@@ -37,6 +40,11 @@ import static org.springframework.mail.javamail.MimeMessageHelper.MULTIPART_MODE
  * Project : spring-boot-tutorial
  */
 @Service
+// The send is attempted again when the SMTP server cannot be reached. The retry runs
+// inside the @Async thread, so the caller never waits for it.
+@Retryable(retryFor = MailException.class,
+        maxAttemptsExpression = "${app.mail.retry.max-attempts:3}",
+        backoff = @Backoff(delayExpression = "${app.mail.retry.delay-ms:2000}", multiplier = 2))
 public class EmailServiceImpl implements EmailService {
 
     private static final Logger log = LoggerFactory.getLogger(EmailServiceImpl.class);
@@ -100,9 +108,9 @@ public class EmailServiceImpl implements EmailService {
             helper.setSubject(subject);
             helper.setText(html, true);
             mailSender.send(mimeMessage);
-            log.info("Sent email to {} with subject '{}'", to, subject);
+            log.info("Sent email with subject '{}'", subject);
         } catch (MessagingException e) {
-            log.error("Failed to send email to {} - {}", to, e.getMessage());
+            log.error("Failed to build email with subject '{}'", subject, e);
         }
     }
 }

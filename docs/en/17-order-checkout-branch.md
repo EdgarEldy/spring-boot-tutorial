@@ -76,3 +76,13 @@ flush cycle, without the re-insert. This bug was discovered and fixed in `featur
 | `src/main/java/.../service/impl/OrderServiceImpl.java` | Atomic checkout implementation |
 | `src/main/java/.../controller/OrderController.java` | Replaces create with checkout |
 | `src/main/resources/db/migration/V18__add_user_id_to_orders.sql` | Nullable user FK |
+
+---
+
+## Added later: idempotency and payment
+
+- Send an `Idempotency-Key` header with the checkout: a retry with the same key returns the first order.
+  The key is stored on the order (`V23`), unique per user.
+- `checkout(username, idempotencyKey)` then charges through `PaymentService`. With `PAYMENT_BASE_URL` set,
+  `PaymentGatewayClient` (`@HttpExchange` over `RestClient`) calls the gateway: refusal 422, unreachable 503,
+  and nothing is ordered. `PaymentServiceImplTest` plays the gateway with WireMock.

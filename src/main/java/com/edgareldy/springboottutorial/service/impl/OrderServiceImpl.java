@@ -23,10 +23,12 @@ import com.edgareldy.springboottutorial.repository.OrderProjection;
 import com.edgareldy.springboottutorial.repository.OrderRepository;
 import com.edgareldy.springboottutorial.repository.ProductRepository;
 import com.edgareldy.springboottutorial.service.OrderService;
+import com.edgareldy.springboottutorial.service.PaymentService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -57,6 +59,7 @@ public class OrderServiceImpl implements OrderService {
     private final ApplicationEventPublisher eventPublisher;
     private final AppUserRepository appUserRepository;
     private final CartRepository cartRepository;
+    private final PaymentService paymentService;
 
     @Override
     @Transactional(readOnly = true)
@@ -116,9 +119,20 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
-    public OrderResponse checkout(String username) {
+    public OrderResponse checkout(String username, String idempotencyKey) {
         AppUser user = appUserRepository.findByUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with username: " + username));
+        String key = idempotencyKey == null || idempotencyKey.isBlank() ? null : idempotencyKey;
+        if (key != null) {
+            if (key.length() > 100) {
+                throw new BusinessRuleException("Idempotency-Key must not exceed 100 characters");
+            }
+            // Looked up before the cart: after a successful checkout the cart is already empty.
+            Optional<Order> previous = orderRepository.findByUserIdAndIdempotencyKey(user.getId(), key);
+            if (previous.isPresent()) {
+                return orderMapper.toResponse(previous.get());
+            }
+        }
         Cart cart = cartRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Cart not found for user: " + username));
         if (cart.getItems().isEmpty()) {
@@ -161,6 +175,7 @@ public class OrderServiceImpl implements OrderService {
 
         Order order = Order.builder()
                 .user(user)
+                .idempotencyKey(key)
                 .status(OrderStatus.PENDING)
                 .orderNumber(orderNumber)
                 .totalAmount(totalAmount)
@@ -170,6 +185,10 @@ public class OrderServiceImpl implements OrderService {
         orderItems.forEach(item -> item.setOrder(order));
 
         Order saved = orderRepository.save(order);
+        // Charged once the row exists, so that a duplicate key is refused before any payment.
+        paymentService.charge(orderNumber, totalAmount);
+        // Orphan removal deletes the rows. A bulk delete was undone at flush time by the
+        // cascade from the still populated collection.
         cart.getItems().clear();
 
         eventPublisher.publishEvent(new OrderCreatedEvent(
