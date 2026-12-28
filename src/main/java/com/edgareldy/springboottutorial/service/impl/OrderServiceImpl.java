@@ -17,7 +17,6 @@ import com.edgareldy.springboottutorial.exception.BusinessRuleException;
 import com.edgareldy.springboottutorial.exception.ResourceNotFoundException;
 import com.edgareldy.springboottutorial.mapper.OrderMapper;
 import com.edgareldy.springboottutorial.repository.AppUserRepository;
-import com.edgareldy.springboottutorial.repository.CartItemRepository;
 import com.edgareldy.springboottutorial.repository.CartRepository;
 import com.edgareldy.springboottutorial.repository.CustomerRepository;
 import com.edgareldy.springboottutorial.repository.OrderProjection;
@@ -60,7 +59,6 @@ public class OrderServiceImpl implements OrderService {
     private final ApplicationEventPublisher eventPublisher;
     private final AppUserRepository appUserRepository;
     private final CartRepository cartRepository;
-    private final CartItemRepository cartItemRepository;
     private final PaymentService paymentService;
 
     @Override
@@ -167,7 +165,9 @@ public class OrderServiceImpl implements OrderService {
         Order saved = orderRepository.save(order);
         // Charged once the row exists, so that a duplicate key is refused before any payment.
         paymentService.charge(orderNumber, totalAmount);
-        cartItemRepository.deleteAllByCartId(cart.getId());
+        // Orphan removal deletes the rows. A bulk delete was undone at flush time by the
+        // cascade from the still populated collection.
+        cart.getItems().clear();
 
         eventPublisher.publishEvent(new OrderCreatedEvent(
                 saved.getId(), null, null, saved.getQuantity(),
