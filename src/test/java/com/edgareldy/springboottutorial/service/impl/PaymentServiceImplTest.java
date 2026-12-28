@@ -34,8 +34,13 @@ class PaymentServiceImplTest {
             .options(options().dynamicPort())
             .build();
 
+    // Generous by default: the first call of a JVM can take more than a second on a loaded machine.
     private PaymentServiceImpl service() {
-        return new PaymentServiceImpl(new PaymentProperties(GATEWAY.baseUrl(), Duration.ofMillis(500)));
+        return service(Duration.ofSeconds(10));
+    }
+
+    private PaymentServiceImpl service(Duration timeout) {
+        return new PaymentServiceImpl(new PaymentProperties(GATEWAY.baseUrl(), timeout));
     }
 
     @Test
@@ -58,7 +63,7 @@ class PaymentServiceImplTest {
     void _03_ShouldAnswerUnavailable_WhenTheGatewayIsTooSlow() {
         GATEWAY.stubFor(post(urlEqualTo("/payments")).willReturn(aResponse().withFixedDelay(2000)));
 
-        assertThatThrownBy(() -> service().charge("ORD-3", BigDecimal.TEN))
+        assertThatThrownBy(() -> service(Duration.ofMillis(500)).charge("ORD-3", BigDecimal.TEN))
                 .isInstanceOf(ResponseStatusException.class);
     }
 
