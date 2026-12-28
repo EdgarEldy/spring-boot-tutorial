@@ -4,10 +4,17 @@ import com.edgareldy.springboottutorial.security.JwtAccessDeniedHandler;
 import com.edgareldy.springboottutorial.security.JwtAuthFilter;
 import com.edgareldy.springboottutorial.security.JwtAuthenticationEntryPoint;
 import com.edgareldy.springboottutorial.security.JwtProperties;
+import com.edgareldy.springboottutorial.security.JwtResourceServerConfig;
+import com.edgareldy.springboottutorial.security.RateLimitFilter;
+import com.edgareldy.springboottutorial.security.RateLimitProperties;
+import com.edgareldy.springboottutorial.security.UserDetailsJwtConverter;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -20,14 +27,17 @@ import static org.springframework.security.config.Customizer.withDefaults;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 /**
  * Wires Spring Security into a stateless, JWT-based API: no session, no
- * CSRF (there is no browser session/cookie to protect), one custom filter
- * ({@link JwtAuthFilter}) reading the bearer token before Spring Security's
- * own authentication filter, and one authorization rule per endpoint group
+ * CSRF (there is no browser session/cookie to protect), bearer tokens checked by
+ * the OAuth2 Resource Server (or by the deprecated {@link JwtAuthFilter} when
+ * {@code app.security.jwt-mode=filter}), a rate limit on sensitive routes, and one authorization rule per endpoint group
  * matching the table in the README's feature/auth section.
  * <p>
  * Created edgar.muhamyangabo on 7/8/26
@@ -37,11 +47,18 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  */
 @Configuration
 @EnableWebSecurity
-@EnableConfigurationProperties(JwtProperties.class)
+@EnableConfigurationProperties({JwtProperties.class, RateLimitProperties.class})
+@Import({JwtResourceServerConfig.class, UserDetailsJwtConverter.class})
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    private final JwtAuthFilter jwtAuthFilter;
+    private static final String REFRESH_PATH = "/api/v1/auth/refresh-token";
+
+    private final ObjectProvider<JwtAuthFilter> jwtAuthFilter;
+    private final ObjectProvider<JwtDecoder> jwtDecoder;
+    private final ObjectProvider<UserDetailsJwtConverter> jwtConverter;
+    private final RateLimitProperties rateLimitProperties;
+    private final ObjectMapper objectMapper;
     private final JwtAuthenticationEntryPoint authenticationEntryPoint;
     private final JwtAccessDeniedHandler accessDeniedHandler;
     private final UserDetailsService userDetailsService;
@@ -92,6 +109,9 @@ public class SecurityConfig {
                         .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/categories/**", "/api/v1/products/**")
                         .hasRole("ADMIN")
+                        // Customer records hold personal data: reading them is ADMIN only too.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/customers/**")
+                        .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/v1/customers/**", "/api/v1/orders/**")
                         .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/v1/customers/**", "/api/v1/orders/**")
@@ -101,8 +121,29 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/cart/**")
                         .hasRole("USER")
                         .anyRequest()
-                        .authenticated())
-                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                        .authenticated());
+
+        JwtAuthFilter legacyFilter = jwtAuthFilter.getIfAvailable();
+        if (legacyFilter != null) {
+            http.addFilterBefore(legacyFilter, UsernamePasswordAuthenticationFilter.class);
+        } else {
+            DefaultBearerTokenResolver headerResolver = new DefaultBearerTokenResolver();
+            http.oauth2ResourceServer(resourceServer -> resourceServer
+                    // This route carries a refresh token in the header: AuthService checks it,
+                    // the resource server must not try to authenticate with it.
+                    .bearerTokenResolver(request -> REFRESH_PATH.equals(
+                            UrlPathHelper.defaultInstance.getPathWithinApplication(request))
+                            ? null : headerResolver.resolve(request))
+                    .authenticationEntryPoint(authenticationEntryPoint)
+                    .accessDeniedHandler(accessDeniedHandler)
+                    .jwt(jwt -> jwt
+                            .decoder(jwtDecoder.getObject())
+                            .jwtAuthenticationConverter(jwtConverter.getObject())));
+        }
+        if (rateLimitProperties.enabled()) {
+            http.addFilterBefore(new RateLimitFilter(rateLimitProperties, objectMapper),
+                    UsernamePasswordAuthenticationFilter.class);
+        }
         return http.build();
     }
 }

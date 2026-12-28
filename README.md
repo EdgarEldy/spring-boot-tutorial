@@ -490,6 +490,7 @@ Technical foundation shared by the whole project, to be merged first into `devel
 
 - [x] Initialize the project via Spring Initializr (Maven, Java 17, Spring Boot 3.5.16)
 - [x] Dependencies: `spring-boot-starter-web`, `spring-boot-starter-data-jpa`, `spring-boot-starter-validation`, `spring-boot-starter-actuator`, `spring-boot-starter-security`, `spring-boot-starter-aop`, `spring-boot-starter-mail`, `spring-boot-devtools`, `flyway-core`, `flyway-database-postgresql`, `postgresql` driver, `lombok`, `mapstruct` + `mapstruct-processor`, `springdoc-openapi-starter-webmvc-ui`, `jjwt-api`/`jjwt-impl`/`jjwt-jackson`
+- [x] Dependencies for the later concepts, installed here once: OAuth2 Resource Server, Bucket4j, Spring Retry, Spring Modulith (JDBC), Redis, Micrometer (Prometheus, Brave tracing), Spring Boot Docker Compose, WireMock (test)
 - [x] Test dependencies: `spring-boot-starter-test`, `spring-security-test`, `testcontainers` (junit-jupiter, postgresql)
 - [x] Create the package tree shown above
 - [x] `application.yml`: shared configuration (app name, port, JSON date format)
@@ -722,7 +723,8 @@ paginated list, populated on the detail endpoint).
 | Resource | GET | POST/PUT/DELETE |
 |---|---|---|
 | categories, products | Public | ADMIN |
-| customers, orders | Authenticated | ADMIN |
+| customers | ADMIN | ADMIN |
+| orders | Authenticated | ADMIN |
 
 ### Tasks
 
@@ -1108,3 +1110,17 @@ Final integration branch: merges `feature/product-images` into the main chain an
 
 - **This is the only PR to `develop`** for the entire e-commerce extension chain (phases 3–8); the intermediate branches (`shopping-cart` through `order-authorization`) are merged feature-to-feature.
 - **`feature/product-images` is the only side branch** and is merged here rather than through the main chain.
+
+## Cache store, observability and Docker Compose support
+
+- `APP_CACHE_TYPE=redis` moves the `@Cacheable` caches to Redis without touching the services.
+- With the dev profile and `DOCKER_COMPOSE_ENABLED=true`, `spring-boot-docker-compose` starts `compose.dev.yml` (PostgreSQL, Redis, MailHog).
+- Metrics are exposed in Prometheus format on `/actuator/prometheus` (dev profile), and every log line carries a trace id.
+
+## Authentication modes and rate limiting
+
+- Bearer tokens are verified by Spring Security's OAuth2 Resource Server (`JwtResourceServerConfig`).
+  An invalid or expired token gets 401, even on a public route.
+- `app.security.jwt-mode=filter` switches back to the hand written, deprecated `JwtAuthFilter`.
+- Login, registration and password reset routes accept 10 calls per minute and per client (429 beyond).
+  Behind a reverse proxy, set `server.forward-headers-strategy` so the client address is the real one.
