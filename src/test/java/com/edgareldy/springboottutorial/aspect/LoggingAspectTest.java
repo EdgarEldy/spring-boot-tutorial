@@ -78,6 +78,16 @@ class LoggingAspectTest {
         assertThat(loggedMessages()).anyMatch(message -> message.contains("plain-result"));
     }
 
+    @Test
+    void _04_ShouldMaskArgument_WhenParameterNameIsOtp() throws Throwable {
+        ProceedingJoinPoint joinPoint = fakeJoinPoint(
+                "activate", new Class<?>[] {String.class}, new Object[] {"482913"}, "unused-result");
+
+        loggingAspect.logServiceCall(joinPoint);
+
+        assertThat(loggedMessages()).noneMatch(message -> message.contains("482913"));
+    }
+
     private List<String> loggedMessages() {
         return appender.list.stream().map(ILoggingEvent::getFormattedMessage).toList();
     }
@@ -118,6 +128,10 @@ class LoggingAspectTest {
         }
 
         public String validate(String token) {
+            return "unused";
+        }
+
+        public String activate(String otp) {
             return "unused";
         }
     }
