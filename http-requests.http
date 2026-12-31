@@ -43,7 +43,7 @@ Content-Type: application/json
 
 {
   "email": "admin@example.com",
-  "password": "Admin1234#"
+  "password": "Admin1234!"
 }
 > {%
   client.global.set("authToken", response.body.data.access_token);
