@@ -481,6 +481,11 @@ collection:
             - name: file
               value: ""
               type: file
+        parameters:
+          - name: altText
+            value: Front view
+          - name: isPrimary
+            value: "true"
         authentication:
           type: bearer
           token: "{{ token }}"
@@ -550,7 +555,8 @@ collection:
             {
               "category_id": 1,
               "product_name": "Laptop Pro 15 (updated)",
-              "unit_price": 1199.99
+              "unit_price": 1199.99,
+              "stock": 25
             }
         headers:
           - name: Content-Type
@@ -582,7 +588,8 @@ collection:
             {
               "category_id": 1,
               "product_name": "Laptop Pro 15",
-              "unit_price": 1299.99
+              "unit_price": 1299.99,
+              "stock": 25
             }
         headers:
           - name: Content-Type
@@ -1121,12 +1128,6 @@ collection:
             value: "10"
           - name: sort
             value: id,asc
-          - name: customerId
-            value: ""
-            disabled: true
-          - name: productId
-            value: ""
-            disabled: true
         authentication:
           type: bearer
           token: "{{ token }}"

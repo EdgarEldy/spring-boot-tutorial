@@ -43,7 +43,7 @@ Content-Type: application/json
 
 {
   "email": "admin@example.com",
-  "password": "Admin1234#"
+  "password": "Admin1234!"
 }
 > {%
   client.global.set("authToken", response.body.data.access_token);
@@ -193,7 +193,8 @@ Content-Type: application/json
   "category_id": 1,
   "product_name": "Mechanical Keyboard",
   "description": "Compact mechanical keyboard",
-  "unit_price": 79.99
+  "unit_price": 79.99,
+  "stock": 25
 }
 
 ### Update product (ADMIN)
@@ -205,7 +206,8 @@ Content-Type: application/json
   "category_id": 1,
   "product_name": "Mechanical Keyboard",
   "description": "Compact mechanical keyboard",
-  "unit_price": 84.99
+  "unit_price": 84.99,
+  "stock": 25
 }
 
 ### Delete product (ADMIN)
